@@ -29,7 +29,7 @@ detect_encoder() {
     fi
 }
 
-# 3. Поиск черных полос (5 точек фильма, выбор максимальной области)
+# 3. Поиск черных полос
 detect_crop() {
     local file="$1"
     local duration
@@ -40,7 +40,7 @@ detect_crop() {
     for pct in 15 30 50 70 85; do
         local seek=$(( duration * pct / 100 ))
         local sample
-        sample=$(ffmpeg -ss "$seek" -i "$file" -vframes 15 -vf "cropdetect=24:16:0" -f null - 2>&1 | grep -oE "crop=[0-9]+:[0-9]+:[0-9]+:[0-9]+" | tail -n 1)
+        sample=$(ffmpeg -ss "$seek" -i "$file" -vframes 15 -vf "cropdetect=24:2:0" -f null - 2>&1 | grep -oE "crop=[0-9]+:[0-9]+:[0-9]+:[0-9]+" | tail -n 1)
         if [[ "$sample" =~ crop=([0-9]+):([0-9]+):([0-9]+):([0-9]+) ]]; then
             local w="${BASH_REMATCH[1]}"
             local h="${BASH_REMATCH[2]}"
@@ -56,11 +56,16 @@ detect_crop() {
     orig_w=$(ffprobe -v error -select_streams V:0 -show_entries stream=width -of default=noprint_wrappers=1:nokey=1 "$file" 2>/dev/null)
     orig_h=$(ffprobe -v error -select_streams V:0 -show_entries stream=height -of default=noprint_wrappers=1:nokey=1 "$file" 2>/dev/null)
 
-    if (( best_w > 0 && best_h > 0 )) && [[ "${best_w}x${best_h}" != "${orig_w}x${orig_h}" ]]; then
-        echo "crop=${best_w}:${best_h}:${best_x}:${best_y}"
-    else
-        echo ""
+    if (( best_w > 0 && best_h > 0 && orig_w > 0 && orig_h > 0 )); then
+        local diff_w=$(( orig_w - best_w ))
+        local diff_h=$(( orig_h - best_h ))
+        # Предлагаем кроп ТОЛЬКО если реальные черные полосы больше 20 пикселей
+        if (( diff_w > 20 || diff_h > 20 )); then
+            echo "crop=${best_w}:${best_h}:${best_x}:${best_y}"
+            return
+        fi
     fi
+    echo ""
 }
 
 # 4. Поиск внешних аудиодорожек рядом с видео или в подпапках
@@ -108,6 +113,7 @@ ask_user_choices() {
     done
 
     local mpv_args=(
+        --no-terminal
         --no-sub
         --title="$base"
         --osd-msg1="Дорожка: \${current-tracks/audio/id} (\${current-tracks/audio/title})"
@@ -124,7 +130,7 @@ ask_user_choices() {
         mpv_args+=(--input-conf="$tmp_input")
     fi
 
-    mpv "${mpv_args[@]}" "$file" >/dev/null 2>&1
+    mpv "${mpv_args[@]}" "$file" </dev/null >/dev/null 2>&1
     [ -n "$tmp_input" ] && rm -f "$tmp_input"
 
     # Выбор аудиодорожки
@@ -179,6 +185,7 @@ ask_user_choices() {
         Q_AUDIO_IDX+=("0")
     fi
 }
+
 
 # 6. Сканирование папки и сбор очереди заданий
 collect_queue() {
