@@ -114,6 +114,10 @@ ask_user_choices() {
 
     local mpv_args=(
         --no-terminal
+        --no-config
+        --keep-open=no
+        --ao=pulse,alsa,auto
+        --vo=gpu,x11,auto
         --no-sub
         --title="$base"
         --osd-msg1="Дорожка: \${current-tracks/audio/id} (\${current-tracks/audio/title})"
@@ -131,6 +135,7 @@ ask_user_choices() {
     fi
 
     mpv "${mpv_args[@]}" "$file" </dev/null >/dev/null 2>&1
+    stty sane 2>/dev/null || true
     [ -n "$tmp_input" ] && rm -f "$tmp_input"
 
     # Выбор аудиодорожки
