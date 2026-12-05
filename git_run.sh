@@ -14,9 +14,13 @@ if [ ! -f "$COMMIT_FILE" ]; then
     echo "Rev_1" > "$COMMIT_FILE"
 fi
 
-# 3. Читаем имя текущего коммита и вычисляем следующее
-comm1=$(tail -n 1 "$COMMIT_FILE")
-current_num=$(echo "$comm1" | grep -oE '[0-9]+')
+# 3. Читаем имя текущего коммита (игнорируя пустые строки) и вычисляем следующее
+comm1=$(grep -v '^[[:space:]]*$' "$COMMIT_FILE" | tail -n 1 | tr -d '\r')
+current_num=$(echo "$comm1" | tr -dc '0-9')
+
+# Защита на случай, если в файле вообще нет цифр
+current_num=${current_num:-1}
+comm1="Rev_$current_num"
 comm2=$((current_num + 1))
 
 # 4. Проверяем, есть ли вообще что коммитить
