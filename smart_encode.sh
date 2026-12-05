@@ -84,7 +84,7 @@ find_external_audio() {
     fi
 }
 
-# 5. Предпросмотр в mpv и интерактивный опрос пользователя (через case)
+# 5. Предпросмотр в mpv (в фоне) + автозакрытие плеера при вводе ответа в терминале
 ask_user_choices() {
     local file="$1"
     local detected_crop="$2"
@@ -134,19 +134,34 @@ ask_user_choices() {
         mpv_args+=(--input-conf="$tmp_input")
     fi
 
-    mpv "${mpv_args[@]}" "$file" </dev/null >/dev/null 2>&1
-    stty sane 2>/dev/null || true
-    [ -n "$tmp_input" ] && rm -f "$tmp_input"
+    # Запускаем mpv в фоне, чтобы терминал сразу был готов к вводу
+    mpv "${mpv_args[@]}" "$file" </dev/null >/dev/null 2>&1 &
+    local mpv_pid=$!
 
-    # Выбор аудиодорожки
+    # Страховка: если нажать Ctrl+C, плеер тоже закроется
+    trap 'kill "$mpv_pid" 2>/dev/null; [ -n "$tmp_input" ] && rm -f "$tmp_input"' INT TERM
+
+    # Выбор аудиодорожки (ввод цифры сразу закроет mpv)
     local choice=0
     if [ "$total_audio" -gt 1 ]; then
         while true; do
-            read -rp "Дорожка [0-$((total_audio - 1))] (Enter = 0, s = пропустить файл): " choice </dev/tty
+            read -rp "Дорожка [0-$((total_audio - 1))] (Enter = 0, s = пропустить): " choice </dev/tty
             case "$choice" in
-                "") choice=0; break ;;
-                [Ss]) echo "  -> Файл пропущен."; return ;;
-                *[!0-9]*) echo "Неверный ввод. Введите число от 0 до $((total_audio - 1)) или 's'." ;;
+                "")
+                    choice=0
+                    break
+                    ;;
+                [Ss])
+                    kill "$mpv_pid" 2>/dev/null
+                    wait "$mpv_pid" 2>/dev/null
+                    [ -n "$tmp_input" ] && rm -f "$tmp_input"
+                    trap - INT TERM
+                    echo "  -> Файл пропущен."
+                    return
+                    ;;
+                *[!0-9]*)
+                    echo "Неверный ввод. Введите число от 0 до $((total_audio - 1)) или 's'."
+                    ;;
                 *)
                     if [ "$choice" -lt "$total_audio" ]; then
                         break
@@ -156,27 +171,38 @@ ask_user_choices() {
                     ;;
             esac
         done
+    else
+        # Если дорожка 1, но открыт плеер для проверки кропа — сразу спрашиваем про кроп
+        choice=0
     fi
 
-    # Подтверждение кропа
+    # Подтверждение кропа цифрами: 1 = Да, 0 = Нет (если кроп не нужен — mpv закроется сразу после выбора дорожки)
     local final_crop=""
     if [ -n "$detected_crop" ]; then
         while true; do
-            read -rp "Применить обрезку ($detected_crop)? [Y/n] (Enter = Да): " crop_ans </dev/tty
+            read -rp "Применить обрезку ($detected_crop)? [1 = Да (Enter), 0 = Нет]: " crop_ans </dev/tty
             case "$crop_ans" in
-                ""|[YyДд]|[Yy][Ee][Ss]|[Дд][Аа])
+                ""|1)
                     final_crop="$detected_crop"
                     echo "  -> Кроп подтвержден: $final_crop"
                     break
                     ;;
-                [NnНн]|[Nn][Oo]|[Нн][Ее][Тт])
+                0)
                     echo "  -> Кроп отклонен."
                     break
                     ;;
-                *) echo "Введите y (да) или n (нет)." ;;
+                *)
+                    echo "Введите 1 (да) или 0 (нет)."
+                    ;;
             esac
         done
     fi
+
+    # Закрываем mpv, как только все ответы в терминале получены
+    kill "$mpv_pid" 2>/dev/null
+    wait "$mpv_pid" 2>/dev/null
+    [ -n "$tmp_input" ] && rm -f "$tmp_input"
+    trap - INT TERM
 
     # Добавление в глобальную очередь
     Q_VIDEO+=("$file")
@@ -190,7 +216,6 @@ ask_user_choices() {
         Q_AUDIO_IDX+=("0")
     fi
 }
-
 
 # 6. Сканирование папки и сбор очереди заданий
 collect_queue() {
