@@ -119,6 +119,7 @@ waybar \
 wofi \
 jq \
 bemenu \
+bemenu-wayland \
 ly \
 terminus-font \
 arch-audit \
@@ -862,6 +863,7 @@ fi
 echo -e "\033[36mСоздание конфига conky (Системный монитор).\033[0m"
 mkdir -p /mnt/home/"$username"/.config/conky
 echo -e 'conky.config = { --Внешний вид.
+out_to_wayland = true,
 alignment = "top_right", --Располжение виджета.
 border_inner_margin = '"$(($font/2))"', --Отступ от внутренних границ.
 border_outer_margin = '"$(($font/2))"', --Отступ от края окна.
@@ -875,8 +877,6 @@ gap_x = '"$(($font*2))"', --Отступ от края.
 own_window = true, --Собственное окно.
 own_window_class = "Conky", --Класс окна.
 own_window_type = "override", --Тип окна.
---own_window_type = "desktop", --Тип окна.
-own_window_hints = "undecorated, sticky, above, skip_taskbar, skip_pager", --Задаем эфекты отображения окна.
 own_window_argb_visual = true, --Прозрачность окна.
 own_window_argb_value = 150, --Уровень прозрачности.
 use_xft = true, } --Использование шрифтов X сервера.
@@ -999,17 +999,32 @@ echo '{
   "positionX": "right",
   "positionY": "top",
   "layer": "overlay",
-  "control-center-margin-top": 10,
-  "control-center-margin-right": 10,
-  "notification-icon-size": 64,
+  "control-center-margin-top": '"$font"',
+  "control-center-margin-right": '"$font"',
+  "notification-icon-size": '"$(($font*6))"',
   "notification-body-image-height": 100,
   "notification-body-image-width": 200,
   "timeout": 5,
   "timeout-low": 2,
   "timeout-critical": 0,
   "fit-to-screen": true,
-  "sound": true,
-  "sound-theme": "freedesktop"
+  "image-visibility": "when-available",
+  "transition-time": 200,
+  "hide-on-clear": false,
+  "hide-on-action": true,
+  "script-fail-notify": true,
+  "scripts": {
+    "sound-script": {
+      "exec": "~/.config/notify_sound.sh",
+      "urgency": "Normal"
+    }
+  },
+  "notification-visibility": {},
+  "widgets": [
+    "title",
+    "dnd",
+    "notifications"
+  ]
 }' | tee /mnt/home/"$username"/.config/swaync/config.json /mnt/root/.config/swaync/config.json
 #
 #Настройки терминала Foot.
@@ -1074,12 +1089,11 @@ bindsym $mod+s layout stacking
 bindsym $mod+w layout tabbed
 bindsym $mod+e layout toggle split
 #
-# Настройка кнопок мыши в комбинации с клавишей Win (Mod4)
-# Чтобы случайно не ломать интерфейс программ, действия привязаны к удерживанию $mod
-bindsym $mod+button5 kill                      # Win + Прокрутка вниз: закрыть окно
-bindsym $mod+button4 fullscreen toggle         # Win + Прокрутка вверх: во весь экран
-bindsym $mod+button3 floating toggle           # Win + Правый клик: сделать плавающим
-bindsym $mod+button2 move scratchpad           # Win + Средний клик: отправить в черновик
+# Настройка кнопок мыши
+bindsym button5 kill
+bindsym button4 fullscreen toggle
+bindsym button3 floating toggle
+bindsym button2 move scratchpad
 #
 # Определяем имена для рабочих областей по умолчанию.
 set $ws1 "1: 🏠"
@@ -1317,7 +1331,7 @@ exec swaymsg "workspace number $ws1; exec foot; exec nemo"
 bindsym $mod+Return exec foot
 #
 # Запуск меню программ Bemenu.
-bindsym $mod+d exec bemenu-run --backend wayland -f "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" --nb "#2b2b2b" --sf "#2b2bf9" --nf "#2bf92b" --sb "#f92b2b"
+bindsym $mod+d exec bemenu-run wayland -fn "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" --nb "#2b2b2b" --sf "#2b2bf9" --nf "#2bf92b" --sb "#f92b2b"
 #
 # Используйте mod+f1, чтобы запустить браузер Firefox.
 bindsym $mod+F1 exec firefox

@@ -16,17 +16,32 @@ check_deps() {
     fi
 }
 
-# 2. Автоопределение лучшего доступного кодировщика
+# 2. Автоопределение лучшего доступного кодировщика (с реальным 1-кадровым тестом)
 detect_encoder() {
-    if command -v nvidia-smi >/dev/null 2>&1 && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q "hevc_nvenc"; then
+    # Тест NVIDIA NVENC
+    if ffmpeg -hide_banner -loglevel error -f lavfi -i color=black:s=256x256:d=0.1 -vframes 1 \
+        -c:v hevc_nvenc -preset p6 -rc vbr -cq 22 -b:v 0 -pix_fmt yuv420p -profile:v main -bf 0 -f null - 2>/dev/null; then
         echo "hevc_nvenc -preset p6 -rc vbr -cq 22 -b:v 0 -pix_fmt yuv420p -profile:v main -bf 0"
-    elif [ -e /dev/dri/renderD128 ] && ffmpeg -hide_banner -encoders 2>/dev/null | grep -q "hevc_vaapi"; then
-        echo "hevc_vaapi -qp 23"
-    elif ffmpeg -hide_banner -encoders 2>/dev/null | grep -q "hevc_qsv"; then
-        echo "hevc_qsv -global_quality 23 -pix_fmt yuv420p"
-    else
-        echo "libx265 -crf 22 -preset medium -pix_fmt yuv420p"
+        return
     fi
+
+    # Тест VAAPI (Intel / AMD на Linux)
+    if [ -e /dev/dri/renderD128 ] && ffmpeg -hide_banner -loglevel error -vaapi_device /dev/dri/renderD128 \
+        -f lavfi -i color=black:s=256x256:d=0.1 -vframes 1 -vf "format=nv12,hwupload" \
+        -c:v hevc_vaapi -qp 23 -f null - 2>/dev/null; then
+        echo "hevc_vaapi -qp 23"
+        return
+    fi
+
+    # Тест Intel QSV
+    if ffmpeg -hide_banner -loglevel error -f lavfi -i color=black:s=256x256:d=0.1 -vframes 1 \
+        -c:v hevc_qsv -global_quality 23 -pix_fmt yuv420p -f null - 2>/dev/null; then
+        echo "hevc_qsv -global_quality 23 -pix_fmt yuv420p"
+        return
+    fi
+
+    # Запасной вариант: процессор (CPU)
+    echo "libx265 -crf 22 -preset medium -pix_fmt yuv420p"
 }
 
 # 3. Поиск черных полос
