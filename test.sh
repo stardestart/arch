@@ -1899,9 +1899,30 @@ Wants=systemd-udev-settle.service
 Type=simple
 ExecStart=/usr/bin/kmsvnc --port 5900
 Restart=on-failure
-RestartSec=3
+RestartSec=1
 [Install]
 WantedBy=multi-user.target' > /mnt/etc/systemd/system/kmsvnc.service
+#
+echo '[Unit]
+Description=Restart kmsvnc on active TTY change
+After=kmsvnc.service
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/kmsvnc-tty-watcher.sh
+Restart=always
+[Install]
+WantedBy=multi-user.target' > /mnt/etc/systemd/system/kmsvnc-watcher.service
+echo '#!/bin/bash
+LAST_TTY=$(cat /sys/class/tty/tty0/active)
+while true; do
+    sleep 1
+    CUR_TTY=$(cat /sys/class/tty/tty0/active)
+    if [ "$CUR_TTY" != "$LAST_TTY" ]; then
+        LAST_TTY="$CUR_TTY"
+        sleep 1
+        systemctl restart kmsvnc.service
+    fi
+done' > /mnt/usr/local/bin/kmsvnc-tty-watcher.sh
 #
 #Настройка ly-dm.
 echo -e "\033[36mНастройка ly-dm.\033[0m"
@@ -1936,7 +1957,7 @@ arch-chroot /mnt ln -sf /usr/lib/systemd/system/kmsconvt@.service /etc/systemd/s
 arch-chroot /mnt systemctl disable dbus
 arch-chroot /mnt systemctl enable acpid bluetooth fancontrol NetworkManager reflector.timer \
 ly@tty2 avahi-daemon ananicy-cpp dbus-broker rngd smartd smb iio-sensor-proxy \
-wsdd saned.socket cups.socket kmsvnc auditd usbguard nftables
+wsdd saned.socket cups.socket kmsvnc auditd usbguard nftables kmsvnc-watcher.service
 arch-chroot /mnt sudo -u "$username" systemctl --user enable gcr-ssh-agent.socket
 read -p "Нажмите [Enter], чтобы продолжить..."
 arch-chroot /mnt timedatectl set-ntp true
@@ -2120,7 +2141,7 @@ esac' > /mnt/etc/NetworkManager/dispatcher.d/09-timezone
 #
 # Делаем системные скрипты и меню Wofi исполняемыми.
 echo -e "\033[36mВыдача прав на исполнение для системных скриптов и меню...\033[0m"
-chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/home/"$username"/.config/wofi/menu_help.sh /mnt/home/"$username"/.config/wofi/menu_power.sh /mnt/root/.config/wofi/menu_help.sh /mnt/root/.config/wofi/menu_power.sh
+chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/home/"$username"/.config/wofi/menu_help.sh /mnt/home/"$username"/.config/wofi/menu_power.sh /mnt/root/.config/wofi/menu_help.sh /mnt/root/.config/wofi/menu_power.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh
 #
 #Удаленное включение компьютера с помощью Wake-on-LAN (WOL).
 echo -e "\033[36mУдаленное включение компьютера с помощью Wake-on-LAN (WOL).\033[0m"
