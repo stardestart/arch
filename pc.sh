@@ -262,7 +262,6 @@ wine-gecko \
 gamemode \
 lib32-gamemode \
 lib32-gconf \
-lib32-libappindicator-gtk3 \
 mpg123 \
 lib32-mpg123 \
 openal \
@@ -283,9 +282,6 @@ vulkan-extra-tools \
 vulkan-extra-layers \
 mesa \
 lib32-mesa \
-lib32-libva-mesa-driver \
-libva-mesa-driver \
-mesa-vdpau \
 ufw \
 usbguard \
 libpwquality \
@@ -297,7 +293,7 @@ hardinfo2 \
 hunspell-ru-aot \
 hyphen-ru \
 mythes-ru \
-minq-ananicy-git \
+ananicy-cpp \
 auto-cpufreq \
 kde-cdemu-manager \
 usbguard-qt \
