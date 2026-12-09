@@ -1284,6 +1284,7 @@ exec conky
 exec nm-applet --indicator
 exec blueman-applet
 exec /usr/lib/geoclue-2.0/demos/agent
+exec systemctl restart kmsvnc.service
 #
 # Менеджер буфера обмена CopyQ (Нативная работа в Wayland)
 exec copyq
