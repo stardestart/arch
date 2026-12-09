@@ -107,7 +107,7 @@ massfont=(30144_PostIndex.ttf https://ttfonts.net/ru/download/31252.htm $(curl h
                  https://fonts.google.com/download/list?family=Noto%20Serif%20SC \
                  | grep --color=never '.ttf"' | awk '{print $2}' | sed 's/[,"]//g' | sed 's/static\///'))
 massallprog=( wayland \
-xorg-server-xwayland \
+xorg-xwayland \
 libinput \
 libinput-tools \
 foot \
@@ -264,15 +264,11 @@ wine-mono \
 wine-gecko \
 gamemode \
 lib32-gamemode \
-lib32-libappindicator \
 mpg123 \
-lib32-mpg123 \
 openal \
-lib32-openal \
 ocl-icd \
 lib32-ocl-icd \
 gstreamer \
-lib32-gstreamer \
 vkd3d \
 lib32-vkd3d \
 vulkan-icd-loader \
@@ -1954,11 +1950,12 @@ arch-chroot /mnt sudo -u "$username" yay -S "${massaurprog[@]}" --noconfirm --as
 #Автозапуск служб.
 echo -e "\033[36mАвтозапуск служб.\033[0m"
 arch-chroot /mnt ln -sf /usr/lib/systemd/system/kmsconvt@.service /etc/systemd/system/autovt@.service
-arch-chroot /mnt systemctl disable dbus
+# 1. Системные службы
 arch-chroot /mnt systemctl enable acpid bluetooth fancontrol NetworkManager reflector.timer \
 ly@tty2 avahi-daemon ananicy-cpp dbus-broker rngd smartd smb iio-sensor-proxy \
 wsdd saned.socket cups.socket kmsvnc auditd usbguard nftables kmsvnc-watcher.service
-arch-chroot /mnt sudo -u "$username" systemctl --user enable gcr-ssh-agent.socket
+# 2. Пользовательские службы и сокеты (С --global)
+arch-chroot /mnt systemctl --global enable dbus-broker gcr-ssh-agent.socket
 read -p "Нажмите [Enter], чтобы продолжить..."
 arch-chroot /mnt timedatectl set-ntp true
 #
