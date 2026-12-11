@@ -859,7 +859,7 @@ fi
 echo -e "\033[36mСоздание конфига conky (Системный монитор).\033[0m"
 mkdir -p /mnt/home/"$username"/.config/conky
 echo -e 'conky.config = { --Внешний вид.
-out_to_wayland = true,
+output_backend = "wayland",
 alignment = "top_right", --Располжение виджета.
 border_inner_margin = '"$(($font/2))"', --Отступ от внутренних границ.
 border_outer_margin = '"$(($font/2))"', --Отступ от края окна.
@@ -873,9 +873,8 @@ gap_x = '"$(($font*2))"', --Отступ от края.
 own_window = true, --Собственное окно.
 own_window_class = "Conky", --Класс окна.
 own_window_type = "override", --Тип окна.
-own_window_argb_visual = true, --Прозрачность окна.
-own_window_argb_value = 150, --Уровень прозрачности.
-use_xft = true, } --Использование шрифтов X сервера.
+own_window_color = "#962b2b2b", --Прозрачность окна.
+use_xft = true } --Использование шрифтов X сервера.
 conky.text = [[ #Наполнение виджета.
 #Блок "Часы".
 ${font Fantasque Sans Mono:size='"$(($font*2))"'}$alignc${color #f92b2b}$alignc${time %H:%M}$font$color
@@ -1364,17 +1363,18 @@ echo -e '[
         "layer": "top",
         "position": "top",
         "height": '$((font*3))',
-        "spacing": 4,
+        "spacing": 2,
         "modules-left": [
             "custom/jgmenu", "custom/inetbrowser", "custom/filebrowser", "custom/libreoffice",
             "custom/xed", "custom/calculator", "custom/kolourpaint", "custom/kamoso", "custom/skanlite"
         ],
-        "modules-center": [ "window" ],
+        "modules-center": [ "sway/window" ],
         "modules-right": [ "clock#time", "clock#date", "pulseaudio", "custom/printscreen", "custom/help", "custom/poweroff" ],
+
         "custom/jgmenu": {
-        "format": " Arch Linux ☭ ",
-        "on-click": "wofi --config ~/.config/wofi/config", // Открытие основного меню программ слева
-        "tooltip": false
+            "format": "<span font_family="Stalinist One"> Arch Linux ☭ </span>",
+            "on-click": "wofi --config ~/.config/wofi/config",
+            "tooltip": false
         },
         "custom/inetbrowser": { "format": " 🌐 ", "on-click": "xdg-open \047about:blank\047", "tooltip": false },
         "custom/filebrowser": { "format": " 🗂 ", "on-click": "nemo", "tooltip": false },
@@ -1384,20 +1384,46 @@ echo -e '[
         "custom/kolourpaint": { "format": " 🎨 ", "on-click": "kolourpaint", "tooltip": false },
         "custom/kamoso": { "format": " 📸 ", "on-click": "kamoso", "tooltip": false },
         "custom/skanlite": { "format": " 🖨️ ", "on-click": "skanlite", "tooltip": false },
-        "window": { "format": "☭ {app_id} ➤ {title} ☭", "max-length": '$((font*4))' },
-        "clock#time": { "interval": 1, "format": "{:%H:%M:%S}", "on-click": "kclock", "tooltip": false },
-        "clock#date": { "interval": 1, "format": "{:%A, %d %B %Y}", "locale": "ru_RU.UTF-8", "on-click": "calindori", "tooltip": false },
-        "pulseaudio": { "scroll-step": 5, "format": " ☭ {icon}{volume}% ☭ ", "format-muted": " ☭ 🔇00% ☭ ", "format-icons": { "default": ["🔈 ", "🔉 ", "🔊 "] }, "on-click-right": "pavucontrol-qt" },
-        "custom/printscreen": { "format": "⎙ ", "on-click": "grim -g \"$(slurp)\" - | swappy -f - && canberra-gtk-play -i screen-capture", "tooltip": false },
+
+        "sway/window": {
+            "format": "<span foreground="#f92b2b">☭</span> {app_id} <span foreground="#f92b2b">➤</span> {title} <span foreground="#f92b2b">☭</span>",
+            "max-length": '$((font*10))'
+        },
+
+        "clock#time": {
+            "interval": 1,
+            "format": "{:%H:%M:%S}",
+            "on-click": "kclock",
+            "tooltip": false
+        },
+        "clock#date": {
+            "interval": 1,
+            "format": "{:%A, %d %B %Y}",
+            "locale": "ru_RU.UTF-8",
+            "on-click": "calindori",
+            "tooltip": false
+        },
+        "pulseaudio": {
+            "scroll-step": 5,
+            "format": "<span foreground="#f92b2b"> ☭ </span>{icon}{volume}%<span foreground="#f92b2b"> ☭ </span>",
+            "format-muted": "<span foreground="#f92b2b"> ☭ </span><span foreground=\"#666666\">🔇00%</span><span foreground="#f92b2b"> ☭ </span>",
+            "format-icons": { "default": ["🔈 ", "🔉 ", "🔊 "] },
+            "on-click-right": "pavucontrol-qt"
+        },
+        "custom/printscreen": {
+            "format": " ⎙ ",
+            "on-click": "grim -g "$(slurp)" - | swappy -f - && canberra-gtk-play -i screen-capture",
+            "tooltip": false
+        },
         "custom/help": {
-        "format": " 🛈 ",
-        "on-click": "bash ~/.config/wofi/menu_help.sh", // Вызов меню справки
-        "tooltip-format": "Помощь"
+            "format": " 🛈 ",
+            "on-click": "bash ~/.config/wofi/menu_help.sh",
+            "tooltip-format": "Помощь"
         },
         "custom/poweroff": {
-        "format": " ⏻ ",
-        "on-click": "bash ~/.config/wofi/menu_power.sh", // Вызов меню питания справа
-        "tooltip-format": "Выключение"
+            "format": " ⏻ ",
+            "on-click": "bash ~/.config/wofi/menu_power.sh",
+            "tooltip-format": "Выключение"
         }
     },
 
@@ -1408,77 +1434,79 @@ echo -e '[
         "layer": "top",
         "position": "bottom",
         "height": '$((font*3))',
-        "spacing": 4,
-        // Модули нижней панели
+        "spacing": 0,
         "modules-left": [
             "sway/workspaces"
         ],
         "modules-right": [
             "cpu",
+            "custom/sep#1",
             "memory",
+            "custom/sep#2",
             "custom/netline",
+            "custom/sep#3",
             "sway/language",
             "keyboard-state",
+            "custom/sep#4",
             "tray",
+            "custom/sep#5",
             "battery"
         ],
-        // Настройка рабочих столов Sway
+
+        // Красные серпы-разделители 1-в-1 как в Polybar
+        "custom/sep#1": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
+        "custom/sep#2": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
+        "custom/sep#3": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
+        "custom/sep#4": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
+        "custom/sep#5": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
+
         "sway/workspaces": {
             "disable-scroll": false,
             "all-outputs": true,
             "format": "{name}",
             "persistent-workspaces": {
-                "1": [], "2": [], "3": []
+                "1: 🏠": [],
+                "2: 🌍": [],
+                "3: 🎮": []
             }
         },
-        // Мониторинг процессора
         "cpu": {
             "interval": 0.5,
             "format": "{usage}% CPU",
-            "states": {
-                "warning": 95
-            }
+            "states": { "warning": 95 }
         },
-        // Мониторинг памяти
         "memory": {
             "interval": 3,
             "format": "💾: {used:0.1f}Gb/{avail:0.1f}Gb",
-            "states": {
-                "warning": 95
-            }
+            "states": { "warning": 95 }
         },
-        // Сетевой скрипт netline
         "custom/netline": {
-            "exec": "netline=\"| \"; netmas=\"$(nmcli -f GENERAL.DEVICE device show | awk \047!/lo/ && !/^$/ {print $2}\047)\"; for word in $netmas; do netline+=\"$word: $(nmcli -f IP4.ADDRESS device show \"$word\" | awk \047{print $2}\047)\\" | \"; done; echo \"$netline\"",
+            "exec": "netline=\047| \047; for word in \$(nmcli -g DEVICE device | grep -v \047^lo\$\047); do ip=\$(nmcli -g IP4.ADDRESS device show \"\$word\" | head -n1); [ -n \"\$ip\" ] && netline+=\"\$word: \$ip | \"; done; echo \"\$netline\"",
             "interval": 1,
             "tooltip": false
         },
-        // Отображение текущего языка
         "sway/language": {
-            "format": " {short} ",
+            "format": "<span text_transform="uppercase"> {short}</span>",
             "tooltip": false
         },
-        // Индикаторы блокировок
         "keyboard-state": {
             "numlock": true,
             "capslock": true,
             "scrolllock": true,
             "format": {
-                "numlock": "{name}",
-                "capslock": "{name}",
-                "scrolllock": "{name}"
+                "capslock": "{icon}",
+                "numlock": "{icon}",
+                "scrolllock": "{icon}"
             },
             "format-icons": {
-                "locked": "X", // Будет подсвечено большой буквой через CSS
+                "locked": "X",
                 "unlocked": "x"
             }
         },
-        // Системный трей Wayland (Status Notifier Item)
         "tray": {
             "icon-size": '$((font*2))',
             "spacing": 10
         },
-        // Монитор батареи (С вашими иконками)
         "battery": {
             "states": {
                 "good": 99,
@@ -1494,41 +1522,49 @@ echo -e '[
 ]' | tee /mnt/home/"$username"/.config/waybar/config.jsonc /mnt/root/.config/waybar/config.jsonc
 #
 #ГЕНЕРАЦИЯ СТИЛЕЙ ОФОРМЛЕНИЯ И ПОДВЕТОК (CSS)
-echo -e '/* Базовые стили для обеих панелей */
-* {
+echo -e '* {
     border: none;
     border-radius: 0;
-    font-family: "Fantasque Sans Mono", "Noto Sans Symbols", "Noto Emoji";
-    font-size: '${font}'px;
+    font-family: "Fantasque Sans Mono", "Noto Sans Symbols", "Noto Sans Symbols2", "Noto Emoji";
+    font-size: ${font}px;
     min-height: 0;
 }
+
 window#waybar {
     background-color: #2b2b2b;
     color: #b2b2b2;
 }
-#window { color: #ffa500; font-weight: bold; }
-#custom-jgmenu { color: #f92b2b; font-weight: bold; }
+
+#window {
+    color: #ffa500;
+    font-weight: bold;
+}
+
+#custom-jgmenu {
+    color: #f92b2b;
+    font-weight: bold;
+}
+
 #custom-jgmenu, #custom-inetbrowser, #custom-filebrowser, #custom-libreoffice,
 #custom-xed, #custom-calculator, #custom-kolourpaint, #custom-kamoso, #custom-skanlite,
 #custom-printscreen, #custom-help, #custom-poweroff, #clock, #pulseaudio {
     padding: 0 5px;
 }
-#custom-jgmenu:hover, #custom-inetbrowser:hover, #custom-filebrowser:hover, #custom-libreoffice:hover,
-#custom-xed:hover, #custom-calculator:hover, #custom-kolourpaint:hover, #custom-kamoso:hover, #custom-skanlite:hover,
-#custom-printscreen:hover, #custom-help:hover, #custom-poweroff:hover, #clock:hover {
+
+/* Вспышка зелёным при клике (аналог hook-1 из Polybar) */
+#custom-jgmenu:active, #custom-inetbrowser:active, #custom-filebrowser:active, #custom-libreoffice:active,
+#custom-xed:active, #custom-calculator:active, #custom-kolourpaint:active, #custom-kamoso:active, #custom-skanlite:active,
+#custom-printscreen:active, #custom-help:active, #custom-poweroff:active, #clock:active {
     background-color: #283544;
     color: #2bf92b;
 }
-/* --- МОДУЛИ НИЖНЕГО БАРА --- */
-#cpu, #memory, #custom-netline, #language, #keyboard-state, #battery {
-    padding: 0 5px;
-    border-left: 2px solid #f92b2b;
-}
-/* Стилизация рабочих столов */
+
+/* Рабочие столы */
 #workspaces button {
     padding: 0 10px;
     background-color: transparent;
     color: #b2b2b2;
+    border-right: 1px solid #f92b2b;
     border-bottom: 3px solid transparent;
 }
 #workspaces button.focused {
@@ -1540,30 +1576,33 @@ window#waybar {
     background-color: #f92b2b;
     color: #2b2b2b;
 }
-/* Подсветка критической нагрузки CPU и памяти */
+
+/* Критическая нагрузка */
 #cpu.warning, #memory.warning {
     background-color: #f92b2b;
     color: #000000;
 }
-/* Стилизация переключателя языков */
+
+/* Единый блок раскладки + Caps/Num/Scroll */
 #language {
     background-color: #283544;
     color: #ffffff;
-    text-transform: uppercase;
+    padding-left: 6px;
+    padding-right: 2px;
 }
-
-/* Стилизация блока Caps/Num/ScrollLock */
 #keyboard-state {
     background-color: #283544;
-    color: #ffffff;
+    padding-left: 0;
+    padding-right: 6px;
 }
 #keyboard-state label.locked {
-    color: #ffffff; /* Заглавная буква если включен */
+    color: #ffffff;
+    font-weight: bold;
 }
 #keyboard-state label.unlocked {
-    color: #666666; /* Маленькая серая буква если выключен */
+    color: #666666;
 }
-/* Системный трей */
+
 #tray {
     background-color: #2b2b2b;
 }' | tee /mnt/home/"$username"/.config/waybar/style.css /mnt/root/.config/waybar/style.css
