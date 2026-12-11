@@ -1526,7 +1526,7 @@ echo -e '* {
     border: none;
     border-radius: 0;
     font-family: "Fantasque Sans Mono", "Noto Sans Symbols", "Noto Sans Symbols2", "Noto Emoji";
-    font-size: ${font}px;
+    font-size: '${font}'px;
     min-height: 0;
 }
 
