@@ -135,6 +135,7 @@ xdg-desktop-portal-gtk \
 xdg-desktop-portal-kde \
 xdg-desktop-portal-wlr \
 xdg-desktop-portal \
+lynx \
 grim \
 slurp \
 swappy \
@@ -156,6 +157,8 @@ nano-syntax-highlighting \
 dhcpcd \
 imagemagick \
 acpid \
+power-profiles-daemon \
+ydotool \
 clinfo \
 avahi \
 reflector \
@@ -230,11 +233,14 @@ xed \
 kamoso \
 aspell-en \
 aspell-ru \
+wvkbd \
 ethtool \
 kolourpaint \
+catimg \
 vlc \
 vlc-plugin-ffmpeg \
 libreoffice-still-ru \
+glow \
 hunspell \
 hunspell-en_us \
 hyphen \
@@ -245,6 +251,7 @@ gimagereader-gtk \
 tesseract-data-rus \
 tesseract-data-eng \
 kalgebra \
+bc \
 copyq \
 kamera \
 geeqie \
@@ -1132,7 +1139,7 @@ bindsym $mod+Shift+c reload
 # Выход из Sway.
 bindsym $mod+Shift+e exec swaynag -t warning \\
   -m \047Вы действительно хотите выйти из Sway? Это завершит вашу графическую сессию.\047 \\
-  -B \047Да, выйти из Sway' 'pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
+  -B \047Да, выйти из Sway\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
 #
 # Войти в режим изменения размеров окон.
 bindsym $mod+r mode "resize"
@@ -1152,10 +1159,6 @@ mode "resize" {
 ########### Внешний вид ###########
 # 1. Скругление углов (SwayFX)
 #TechnicalSymbolV corner_radius '$font'
-#TechnicalSymbolV smart_corner_radius on
-#TechnicalSymbolV for_window [app_id="waybar"] corner_radius 0
-#
-# Исключения для скругления
 #TechnicalSymbolV smart_corner_radius on
 #TechnicalSymbolV for_window [app_id="waybar"] corner_radius 0
 #
@@ -1250,14 +1253,15 @@ exec /usr/bin/lxqt-policykit-agent
 exec systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP SSH_AUTH_SOCK
 #
 # Инициализация демона обоев и запуск циклической смены картинок раз в 5 минут
-exec awww-daemon --format xrgb
-exec bash -c \047while true; do awww img $(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done\047 &
+exec_always pgrep -x awww-daemon >/dev/null || awww-daemon --format xrgb
+#exec bash -c \047while true; do awww img $(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done\047 &
+exec_always sh -c \047pkill -f "awww_wallpaper_loop"; exec -a awww_wallpaper_loop bash -c "while true; do awww img $(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done"\047
 #
 # Автозапуск сервера уведомлений SwayNC
 exec swaync
 #
 # Автозапуск статус-бара Waybar
-exec waybar
+exec_always sh -c \047pkill -x waybar; waybar\047
 #
 # Блокировка экрана, заставка cmatrix и гибернация
 exec swayidle -w \\
@@ -1365,65 +1369,159 @@ echo -e '[
         "height": '$((font*3))',
         "spacing": 2,
         "modules-left": [
-            "custom/jgmenu", "custom/inetbrowser", "custom/filebrowser", "custom/libreoffice",
-            "custom/xed", "custom/calculator", "custom/kolourpaint", "custom/kamoso", "custom/skanlite"
+            "custom/jgmenu",
+            "custom/inetbrowser",
+            "custom/filebrowser",
+            "custom/libreoffice",
+            "custom/xed",
+            "custom/calculator",
+            "custom/kolourpaint",
+            "custom/kamoso",
+            "custom/skanlite"
         ],
         "modules-center": [ "sway/window" ],
-        "modules-right": [ "clock#time", "clock#date", "pulseaudio", "custom/printscreen", "custom/help", "custom/poweroff" ],
-
+        "modules-right": [
+            "custom/time",
+            "custom/date",
+            "custom/sep#1",
+            "custom/volume",
+            "custom/sep#1",
+            "custom/printscreen",
+            "custom/help",
+            "custom/poweroff"
+        ],
+        "custom/sep#1": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#2": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
         "custom/jgmenu": {
-            "format": "<span font_family="Stalinist One"> Arch Linux ☭ </span>",
-            "on-click": "wofi --config ~/.config/wofi/config",
-            "tooltip": false
+            "exec": "~/.config/waybar/scripts/loop.sh jgmenu 3600 sh -c \047[ -f /tmp/wb_flash_jgmenu ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"<span font_family=\\x27Stalinist One\\x27> Arch Linux ☭ </span>\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: меню приложений (wofi)\nПКМ: о системе (Arch Linux)",
+            "on-click": "~/.config/waybar/scripts/click.sh jgmenu wofi --config ~/.config/wofi/config",
+            "on-click-right": "~/.config/waybar/scripts/click.sh jgmenu ${TERMINAL:-foot} -e sh -c \047command -v fastfetch >/dev/null && fastfetch; printf \"=== Дополнительно ===\\n\"; sway -v; waybar -v; printf \"Пакетов pacman: %s (внешних/AUR: %s)\\n\" \"$(pacman -Qq | wc -l)\" \"$(pacman -Qmq | wc -l)\"; df -h / | awk \"NR==2{printf \\\"Корень (/): %s / %s (%s)\\n\\\", \\$3, \\$2, \\$5}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
         },
-        "custom/inetbrowser": { "format": " 🌐 ", "on-click": "xdg-open \047about:blank\047", "tooltip": false },
-        "custom/filebrowser": { "format": " 🗂 ", "on-click": "nemo", "tooltip": false },
-        "custom/libreoffice": { "format": " 🗋 ", "on-click": "libreoffice", "tooltip": false },
-        "custom/xed": { "format": " 📃 ", "on-click": "xed", "tooltip": false },
-        "custom/calculator": { "format": " 🖩 ", "on-click": "kalgebra", "tooltip": false },
-        "custom/kolourpaint": { "format": " 🎨 ", "on-click": "kolourpaint", "tooltip": false },
-        "custom/kamoso": { "format": " 📸 ", "on-click": "kamoso", "tooltip": false },
-        "custom/skanlite": { "format": " 🖨️ ", "on-click": "skanlite", "tooltip": false },
-
+        "custom/inetbrowser": {
+            "exec": "~/.config/waybar/scripts/loop.sh inet 3600 sh -c \047[ -f /tmp/wb_flash_inet ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🌐\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: браузер (или URL/HTML из буфера)\nПКМ: lynx (или URL/HTML из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh inet sh -c \047t=$(~/.config/waybar/scripts/clip_path.sh web); xdg-open \"${t:-about:blank}\"\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh inet sh -c \047t=$(~/.config/waybar/scripts/clip_path.sh web); ${TERMINAL:-foot} -e lynx ${t:+\"$t\"}\047"
+        },
+        "custom/filebrowser": {
+            "exec": "~/.config/waybar/scripts/loop.sh fm 3600 sh -c \047[ -f /tmp/wb_flash_fm ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🗂\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: nemo (или путь из буфера)\nПКМ: mc (или путь из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh fm sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh); nemo ${p:+\"$p\"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh fm sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh); [ -f \"$p\" ] && p=$(dirname \"$p\"); ${TERMINAL:-foot} -e mc ${p:+\"$p\"}\047"
+        },
+        "custom/libreoffice": {
+            "exec": "~/.config/waybar/scripts/loop.sh lo 3600 sh -c \047[ -f /tmp/wb_flash_lo ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🗋\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: LibreOffice (или документ из буфера)\nПКМ: glow (или документ из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); libreoffice ${p:+\"$p\"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); ${TERMINAL:-foot} -e glow \"${p:-~}\"\047"
+        },
+        "custom/xed": {
+            "exec": "~/.config/waybar/scripts/loop.sh xed 3600 sh -c \047[ -f /tmp/wb_flash_xed ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"📃\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: xed (или текстовый файл из буфера)\nПКМ: nano (или текстовый файл из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh xed sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh text); xed ${p:+\"$p\"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh xed sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh text); ${TERMINAL:-foot} -e nano ${p:+\"$p\"}\047"
+        },
+        "custom/calculator": {
+            "exec": "~/.config/waybar/scripts/loop.sh calc 3600 sh -c \047[ -f /tmp/wb_flash_calc ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🖩\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: калькулятор (kalgebra)\nПКМ: консольный калькулятор (bc)",
+            "on-click": "~/.config/waybar/scripts/click.sh calc kalgebra",
+            "on-click-right": "~/.config/waybar/scripts/click.sh calc ${TERMINAL:-foot} -e bc -lq"
+        },
+        "custom/kolourpaint": {
+            "exec": "~/.config/waybar/scripts/loop.sh paint 3600 sh -c \047[ -f /tmp/wb_flash_paint ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🎨\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: kolourpaint (или картинка из буфера)\nПКМ: просмотр картинки в терминале (catimg)",
+            "on-click": "~/.config/waybar/scripts/click.sh paint sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh image); kolourpaint ${p:+\"$p\"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh paint sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh image); [ -n \"$p\" ] && ${TERMINAL:-foot} -e sh -c \"catimg \\\"\\$1\\\"; printf \\\"\\\\nНажмите Enter для выхода...\\\"; read _\" _ \"$p\" || notify-send \"KolourPaint\" \"Скопируйте файл изображения в Nemo\"\047"
+        },
+        "custom/kamoso": {
+            "exec": "~/.config/waybar/scripts/loop.sh cam 3600 sh -c \047[ -f /tmp/wb_flash_cam ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"📸\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: веб-камера (kamoso)\nПКМ: камера в терминале (mpv)",
+            "on-click": "~/.config/waybar/scripts/click.sh cam kamoso",
+            "on-click-right": "~/.config/waybar/scripts/click.sh cam ${TERMINAL:-foot} -e mpv --vo=tct av://v4l2:/dev/video0"
+        },
+        "custom/skanlite": {
+            "exec": "~/.config/waybar/scripts/loop.sh scan 3600 sh -c \047[ -f /tmp/wb_flash_scan ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🖨️\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: сканер (skanlite)\nПКМ: быстрый скан (scanimage)",
+            "on-click": "~/.config/waybar/scripts/click.sh scan skanlite",
+            "on-click-right": "~/.config/waybar/scripts/click.sh scan sh -c \047out=~/Pictures/scan_$(date +%Y%m%d_%H%M%S).png; scanimage --format=png > \"$out\" && notify-send \"Сканер\" \"Сохранено: $out\" || notify-send \"Сканер\" \"Сканер не найден\"\047"
+        },
         "sway/window": {
-            "format": "<span foreground="#f92b2b">☭</span> {app_id} <span foreground="#f92b2b">➤</span> {title} <span foreground="#f92b2b">☭</span>",
-            "max-length": '$((font*10))'
+            "format": "<span foreground=\"#f92b2b\">☭</span> {app_id} <span foreground=\"#f92b2b\">➤</span> {title} <span foreground=\"#f92b2b\">☭</span>",
+            "max-length": '$((font*8))',
+            "rewrite": {
+                "^<span[^>]*>☭</span>  <span[^>]*>➤</span>  <span[^>]*>☭</span>$": "",
+                "(.*) — Mozilla Firefox": "$1",
+                "(.*) - Chromium": "$1"
+            }
         },
-
-        "clock#time": {
-            "interval": 1,
-            "format": "{:%H:%M:%S}",
-            "on-click": "kclock",
-            "tooltip": false
+        "custom/time": {
+            "exec": "~/.config/waybar/scripts/loop.sh time 1 sh -c \047[ -f /tmp/wb_flash_time ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"%s\\\", \\\"class\\\": %s}\\n\" \"$(date +%X)\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: часы (kclock)\nПКМ: скопировать дату и время",
+            "on-click": "~/.config/waybar/scripts/click.sh time kclock",
+            "on-click-right": "~/.config/waybar/scripts/click.sh time sh -c \047ts=$(date \"+%x %X\"); printf \"%s\" \"$ts\" | wl-copy && notify-send \"Время\" \"Скопировано: $ts\"\047"
         },
-        "clock#date": {
-            "interval": 1,
-            "format": "{:%A, %d %B %Y}",
-            "locale": "ru_RU.UTF-8",
-            "on-click": "calindori",
-            "tooltip": false
+        "custom/date": {
+            "exec": "~/.config/waybar/scripts/loop.sh date 60 sh -c \047[ -f /tmp/wb_flash_date ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; txt=$(date \"+%A, %d %B %Y (%V)\" | awk \"{print toupper(substr(\\$0,1,1)) substr(\\$0,2)}\"); printf \"{\\\"text\\\": \\\"%s\\\", \\\"class\\\": %s}\\n\" \"$txt\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: календарь (calindori)\nПКМ: календарь на 3 месяца (cal)",
+            "on-click": "~/.config/waybar/scripts/click.sh date calindori",
+            "on-click-right": "~/.config/waybar/scripts/click.sh date ${TERMINAL:-foot} -e sh -c \047cal -3 -m; printf \"\\nНажмите Enter для выхода...\"; read _\047"
         },
-        "pulseaudio": {
-            "scroll-step": 5,
-            "format": "<span foreground="#f92b2b"> ☭ </span>{icon}{volume}%<span foreground="#f92b2b"> ☭ </span>",
-            "format-muted": "<span foreground="#f92b2b"> ☭ </span><span foreground=\"#666666\">🔇00%</span><span foreground="#f92b2b"> ☭ </span>",
-            "format-icons": { "default": ["🔈 ", "🔉 ", "🔊 "] },
-            "on-click-right": "pavucontrol-qt"
+        "custom/volume": {
+            "exec": "~/.config/waybar/scripts/loop.sh vol 1 ~/.config/waybar/scripts/volume.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: выкл/вкл звук\nПКМ: микшер (pavucontrol-qt)\nКолесо: громкость ±5%",
+            "on-click": "~/.config/waybar/scripts/click.sh vol ~/.config/waybar/scripts/volume.sh toggle",
+            "on-click-right": "~/.config/waybar/scripts/click.sh vol pavucontrol-qt",
+            "on-scroll-up": "~/.config/waybar/scripts/volume.sh up",
+            "on-scroll-down": "~/.config/waybar/scripts/volume.sh down"
         },
         "custom/printscreen": {
-            "format": " ⎙ ",
-            "on-click": "grim -g "$(slurp)" - | swappy -f - && canberra-gtk-play -i screen-capture",
-            "tooltip": false
+            "exec": "~/.config/waybar/scripts/loop.sh prt 3600 sh -c \047[ -f /tmp/wb_flash_prt ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"⎙\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: снимок области (grim + swappy)\nПКМ: снимок всего экрана",
+            "on-click": "~/.config/waybar/scripts/click.sh prt sh -c \047g=$(slurp) && grim -g \"$g\" - | swappy -f - && canberra-gtk-play -i screen-capture\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh prt sh -c \047grim - | swappy -f - && canberra-gtk-play -i screen-capture\047"
         },
         "custom/help": {
-            "format": " 🛈 ",
-            "on-click": "bash ~/.config/wofi/menu_help.sh",
-            "tooltip-format": "Помощь"
+            "exec": "~/.config/waybar/scripts/loop.sh help 3600 sh -c \047[ -f /tmp/wb_flash_help ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🛈\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: справка по SwayWM\nПКМ: man-страницы по локали",
+            "on-click": "~/.config/waybar/scripts/click.sh help bash ~/.config/wofi/menu_help.sh",
+            "on-click-right": "~/.config/waybar/scripts/click.sh help ~/.config/waybar/scripts/man_help.sh"
         },
         "custom/poweroff": {
-            "format": " ⏻ ",
-            "on-click": "bash ~/.config/wofi/menu_power.sh",
-            "tooltip-format": "Выключение"
+            "exec": "~/.config/waybar/scripts/loop.sh pwr 3600 sh -c \047[ -f /tmp/wb_flash_pwr ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"⏻\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: выход / перезагрузка / выключение\nПКМ: перезагрузить Sway и Waybar",
+            "on-click": "~/.config/waybar/scripts/click.sh pwr bash ~/.config/wofi/menu_power.sh",
+            "on-click-right": "~/.config/waybar/scripts/click.sh pwr sh -c \047swaymsg reload && notify-send \"Sway / Waybar\" \"Конфигурация перезагружена\"\047"
         }
     },
 
@@ -1439,27 +1537,24 @@ echo -e '[
             "sway/workspaces"
         ],
         "modules-right": [
-            "cpu",
-            "custom/sep#1",
-            "memory",
-            "custom/sep#2",
-            "custom/netline",
+            "custom/cpu",
             "custom/sep#3",
-            "sway/language",
-            "keyboard-state",
+            "custom/memory",
             "custom/sep#4",
-            "tray",
+            "custom/netline",
             "custom/sep#5",
-            "battery"
+            "custom/lang",
+            "custom/kbd",
+            "custom/sep#6",
+            "tray",
+            "custom/sep#7",
+            "custom/battery"
         ],
-
-        // Красные серпы-разделители 1-в-1 как в Polybar
-        "custom/sep#1": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
-        "custom/sep#2": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
-        "custom/sep#3": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
-        "custom/sep#4": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
-        "custom/sep#5": { "format": "<span foreground="#f92b2b"> ☭ </span>", "tooltip": false },
-
+        "custom/sep#3": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#4": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#5": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#6": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#7": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
         "sway/workspaces": {
             "disable-scroll": false,
             "all-outputs": true,
@@ -1470,96 +1565,104 @@ echo -e '[
                 "3: 🎮": []
             }
         },
-        "cpu": {
-            "interval": 0.5,
-            "format": "{usage}% CPU",
-            "states": { "warning": 95 }
+        "custom/cpu": {
+            "exec": "~/.config/waybar/scripts/loop.sh cpu 2 ~/.config/waybar/scripts/cpu.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "on-click": "~/.config/waybar/scripts/click.sh cpu ${TERMINAL:-foot} -e htop -s PERCENT_CPU",
+            "on-click-right": "~/.config/waybar/scripts/click.sh cpu ${TERMINAL:-foot} -e sh -c \047ps -eo pid,pcpu,time,comm --sort=-pcpu | awk \"NR==1{printf \\\"%-7s %-6s %-10s %s\\\\n--------------------------------------\\\\n\\\", \\\"PID\\\", \\\"%CPU\\\", \\\"TIME\\\", \\\"PROCESS\\\"; next} NR<=11{printf \\\"%-7s %-6s %-10s %s\\\\n\\\", \\$1, \\$2\\\"%\\\", \\$3, \\$4}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
         },
-        "memory": {
-            "interval": 3,
-            "format": "💾: {used:0.1f}Gb/{avail:0.1f}Gb",
-            "states": { "warning": 95 }
+        "custom/memory": {
+            "exec": "~/.config/waybar/scripts/loop.sh mem 3 ~/.config/waybar/scripts/memory.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "on-click": "~/.config/waybar/scripts/click.sh mem ${TERMINAL:-foot} -e htop -s PERCENT_MEM",
+            "on-click-right": "~/.config/waybar/scripts/click.sh mem ${TERMINAL:-foot} -e sh -c \047ps -eo pid,pmem,rss,comm --sort=-rss | awk \"NR==1{printf \\\"%-7s %-6s %-10s %s\\\\n--------------------------------------\\\\n\\\", \\\"PID\\\", \\\"%MEM\\\", \\\"RAM\\\", \\\"PROCESS\\\"; next} NR<=11{printf \\\"%-7s %-6s %7.1f MiB %s\\\\n\\\", \\$1, \\$2\\\"%\\\", \\$3/1024, \\$4}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
         },
         "custom/netline": {
-            "exec": "netline=\047| \047; for word in \$(nmcli -g DEVICE device | grep -v \047^lo\$\047); do ip=\$(nmcli -g IP4.ADDRESS device show \"\$word\" | head -n1); [ -n \"\$ip\" ] && netline+=\"\$word: \$ip | \"; done; echo \"\$netline\"",
-            "interval": 1,
-            "tooltip": false
+            "exec": "~/.config/waybar/scripts/loop.sh net 3 ~/.config/waybar/scripts/netline.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: скопировать IP и сменить LAN/WAN\nПКМ: слушающие порты (ss)",
+            "on-click": "~/.config/waybar/scripts/click.sh net ~/.config/waybar/scripts/netline.sh toggle",
+            "on-click-right": "~/.config/waybar/scripts/click.sh net ${TERMINAL:-foot} -e sh -c \047ss -tulnp | awk \"NR==1{printf \\\"%-6s %-24s %s\\\\n--------------------------------------------------\\\\n\\\", \\\"PROTO\\\", \\\"LOCAL ADDRESS:PORT\\\", \\\"PROCESS\\\"; next} {proc=\\$7; gsub(/users:\\(\\(|\\)\\)/, \\\"\\\", proc); printf \\\"%-6s %-24s %s\\\\n\\\", \\$1, \\$5, (proc?proc:\\\"-\\\")}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
         },
-        "sway/language": {
-            "format": "<span text_transform="uppercase"> {short}</span>",
-            "tooltip": false
+        "custom/lang": {
+            "exec": "~/.config/waybar/scripts/loop.sh lang 1 ~/.config/waybar/scripts/lang.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: переключить раскладку\nПКМ: экранная клавиатура",
+            "on-click": "~/.config/waybar/scripts/click.sh lang swaymsg input type:keyboard xkb_switch_layout next",
+            "on-click-right": "~/.config/waybar/scripts/click.sh lang ~/.config/waybar/scripts/toggle_osk.sh"
         },
-        "keyboard-state": {
-            "numlock": true,
-            "capslock": true,
-            "scrolllock": true,
-            "format": {
-                "capslock": "{icon}",
-                "numlock": "{icon}",
-                "scrolllock": "{icon}"
-            },
-            "format-icons": {
-                "locked": "X",
-                "unlocked": "x"
-            }
+        "custom/kbd": {
+            "exec": "~/.config/waybar/scripts/loop.sh kbd 1 ~/.config/waybar/scripts/kbd.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "tooltip-format": "ЛКМ: Caps Lock\nПКМ: Num Lock",
+            "on-click": "~/.config/waybar/scripts/click.sh kbd ydotool key 58:1 58:0",
+            "on-click-right": "~/.config/waybar/scripts/click.sh kbd ydotool key 69:1 69:0"
         },
         "tray": {
-            "icon-size": '$((font*2))',
-            "spacing": 10
+            "icon-size": '$((font*3/2))',
+            "spacing": '$((font/2))'
         },
-        "battery": {
-            "states": {
-                "good": 99,
-                "warning": 15,
-                "critical": 5
-            },
-            "format": "{icon} {capacity}%",
-            "format-charging": "  {capacity}%",
-            "format-plugged": "  {capacity}%",
-            "format-icons": ["", "", "", "", ""]
+        "custom/battery": {
+            "exec": "~/.config/waybar/scripts/loop.sh bat 5 ~/.config/waybar/scripts/battery.sh",
+            "return-type": "json",
+            "tooltip": true,
+            "on-click": "~/.config/waybar/scripts/click.sh bat ${TERMINAL:-foot} -e sh -c \047if [ -d /sys/class/power_supply/BAT0 ] || [ -d /sys/class/power_supply/BAT1 ]; then upower -i $(upower -e | grep battery | head -n1); else printf \"=== Питание и система ===\\n\"; uptime -p; printf \"\\n=== Профили питания ===\\n\"; powerprofilesctl list 2>/dev/null || echo \"powerprofilesctl не установлен\"; printf \"\\n=== Устройства UPower ===\\n\"; upower -d | grep -E \"Device:|state:|online:\" -A1 2>/dev/null; fi; printf \"\\nНажмите Enter для выхода...\"; read _\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh bat sh -c \047cur=$(powerprofilesctl get); list=$(powerprofilesctl list | awk -F: \"/^[* ]*[a-z-]+:/{gsub(/[* ]/,\\\"\\\",\\$1); print \\$1}\"); next=$(echo \"$list\" | awk -v c=\"$cur\" \"found{print; exit} \\$0==c{found=1}\"); [ -z \"$next\" ] && next=$(echo \"$list\" | head -n1); powerprofilesctl set \"$next\" && notify-send \"Профиль питания\" \"Активен: $next\"\047"
         }
     }
 ]' | tee /mnt/home/"$username"/.config/waybar/config.jsonc /mnt/root/.config/waybar/config.jsonc
 #
 #ГЕНЕРАЦИЯ СТИЛЕЙ ОФОРМЛЕНИЯ И ПОДВЕТОК (CSS)
-echo -e '* {
+echo -e '/* ================= БАЗОВЫЕ НАСТРОЙКИ ================= */
+* {
     border: none;
     border-radius: 0;
     font-family: "Fantasque Sans Mono", "Noto Sans Symbols", "Noto Sans Symbols2", "Noto Emoji";
     font-size: '${font}'px;
     min-height: 0;
 }
-
 window#waybar {
     background-color: #2b2b2b;
     color: #b2b2b2;
 }
-
-#window {
+/* Единые отступы и прозрачная нижняя рамка для модулей */
+window#waybar .module {
+    padding: 0 6px;
+    border-bottom: 3px solid transparent;
+}
+/* ================= ЗАГОЛОВОК ОКНА И АКЦЕНТЫ ================= */
+window#waybar #window {
     color: #ffa500;
     font-weight: bold;
 }
-
-#custom-jgmenu {
+window#waybar #custom-jgmenu {
     color: #f92b2b;
     font-weight: bold;
 }
-
-#custom-jgmenu, #custom-inetbrowser, #custom-filebrowser, #custom-libreoffice,
-#custom-xed, #custom-calculator, #custom-kolourpaint, #custom-kamoso, #custom-skanlite,
-#custom-printscreen, #custom-help, #custom-poweroff, #clock, #pulseaudio {
-    padding: 0 5px;
+/* Разделители */
+window#waybar #custom-sep {
+    padding: 0;
 }
-
-/* Вспышка зелёным при клике (аналог hook-1 из Polybar) */
-#custom-jgmenu:active, #custom-inetbrowser:active, #custom-filebrowser:active, #custom-libreoffice:active,
-#custom-xed:active, #custom-calculator:active, #custom-kolourpaint:active, #custom-kamoso:active, #custom-skanlite:active,
-#custom-printscreen:active, #custom-help:active, #custom-poweroff:active, #clock:active {
+/* Единая плашка раскладки и kbd без зазоров между буквами */
+window#waybar #custom-lang {
     background-color: #283544;
-    color: #2bf92b;
+    color: #ffffff;
+    padding: 0 4px 0 6px;
 }
-
-/* Рабочие столы */
+window#waybar #custom-kbd {
+    background-color: #283544;
+    padding: 0 6px 0 0;
+    letter-spacing: 0;
+}
+/* ================= РАБОЧИЕ СТОЛЫ (ОРИГИНАЛЬНАЯ АНИМАЦИЯ) ================= */
+window#waybar #workspaces {
+    padding: 0;
+}
 #workspaces button {
     padding: 0 10px;
     background-color: transparent;
@@ -1576,36 +1679,408 @@ window#waybar {
     background-color: #f92b2b;
     color: #2b2b2b;
 }
-
-/* Критическая нагрузка */
-#cpu.warning, #memory.warning {
-    background-color: #f92b2b;
-    color: #000000;
-}
-
-/* Единый блок раскладки + Caps/Num/Scroll */
-#language {
+window#waybar #workspaces button:hover {
+    color: #2bf92b;
     background-color: #283544;
-    color: #ffffff;
-    padding-left: 6px;
-    padding-right: 2px;
+    border-bottom: 3px solid #2bf92b;
 }
-#keyboard-state {
+window#waybar #workspaces button.focused:hover {
+    border-bottom: 3px solid #f92b2b;
+}
+window#waybar #workspaces button:active {
+    color: #f92b2b;
     background-color: #283544;
-    padding-left: 0;
-    padding-right: 6px;
+    border-bottom: 3px solid #f92b2b;
 }
-#keyboard-state label.locked {
-    color: #ffffff;
+/* ================= СОСТОЯНИЯ НАГРУЗКИ И БАТАРЕИ ================= */
+window#waybar #custom-cpu.warning,
+window#waybar #custom-memory.warning,
+window#waybar #custom-battery.warning {
+    color: #ffa500;
+}
+window#waybar #custom-cpu.critical,
+window#waybar #custom-memory.critical {
+    color: #f92b2b;
     font-weight: bold;
 }
-#keyboard-state label.unlocked {
-    color: #666666;
+window#waybar #custom-battery.charging {
+    color: #2bf92b;
 }
-
-#tray {
-    background-color: #2b2b2b;
+window#waybar #custom-battery.ac {
+    color: #888888;
+}
+@keyframes blink-critical {
+    to {
+        background-color: #ffffff;
+        color: #000000;
+    }
+}
+window#waybar #custom-battery.critical:not(.charging) {
+    background-color: #f92b2b;
+    color: #ffffff;
+    animation-name: blink-critical;
+    animation-duration: 0.5s;
+    animation-timing-function: steps(12);
+    animation-iteration-count: infinite;
+    animation-direction: alternate;
+}
+/* ================= УНИВЕРСАЛЬНАЯ КРАСНАЯ ВСПЫШКА ПО КЛИКУ ================= */
+window#waybar .module.flash {
+    color: #f92b2b;
+    background-color: #283544;
+    border-bottom: 3px solid #f92b2b;
 }' | tee /mnt/home/"$username"/.config/waybar/style.css /mnt/root/.config/waybar/style.css
+#
+echo -e '#!/usr/bin/env bash
+MOD="$1"
+SEC="$2"
+shift 2
+PIPE="/tmp/wb_pipe_${MOD}"
+rm -f "$PIPE"
+mkfifo "$PIPE"
+trap \047rm -f "$PIPE"\047 EXIT
+exec 3<>"$PIPE"
+while true; do
+    "$@"
+    while read -r -t 0 <&3; do read -r -t 0.01 <&3; done
+    read -r -t "$SEC" <&3 || true
+done' | tee /mnt/home/"$username"/.config/waybar/scripts/loop.sh /mnt/root/.config/waybar/scripts/loop.sh
+#
+echo -e '#!/usr/bin/env bash
+MOD="$1"
+shift
+FLAG="/tmp/wb_flash_${MOD}"
+PIPE="/tmp/wb_pipe_${MOD}"
+echo "$$" > "$FLAG"
+trap \047[ "$(cat "$FLAG" 2>/dev/null)" = "$$" ] && rm -f "$FLAG"\047 EXIT
+[ -p "$PIPE" ] && printf \047\n\047 > "$PIPE"
+sleep 0.12
+if [ "$(cat "$FLAG" 2>/dev/null)" = "$$" ]; then
+    rm -f "$FLAG"
+    [ -p "$PIPE" ] && printf \047\n\047 > "$PIPE"
+fi
+if [ "$#" -gt 0 ]; then
+    "$@"
+    [ -p "$PIPE" ] && printf \047\n\047 > "$PIPE"
+fi' | tee /mnt/home/"$username"/.config/waybar/scripts/click.sh /mnt/root/.config/waybar/scripts/click.sh
+#
+echo -e '#!/usr/bin/env bash
+read -r _ u n s i io irq sirq _ < /proc/stat
+t2=$((u+n+s+i+io+irq+sirq))
+id2=$((i+io))
+read -r t1 id1 < /tmp/wb_cpu_prev 2>/dev/null || { t1=$((t2-1)); id1=$id2; }
+echo "$t2 $id2" > /tmp/wb_cpu_prev
+dt=$((t2-t1))
+[ "$dt" -gt 0 ] && pct=$(( (dt - (id2 - id1)) * 100 / dt )) || pct=0
+[ "$pct" -lt 0 ] && pct=0
+[ "$pct" -gt 100 ] && pct=100
+la=$(awk \047{printf "%s %s %s", $1, $2, $3}\047 /proc/loadavg)
+mhz=$(awk -F: \047/cpu MHz/{s+=$2; c++} END{if(c) printf "%.2f ГГц", s/c/1000; else print "—"}\047 /proc/cpuinfo)
+temp=$(awk \047{printf "%.0f°C", $1/1000; exit}\047 /sys/class/hwmon/hwmon*/temp1_input 2>/dev/null || echo \047—\047)
+cls=\047\047
+[ "$pct" -ge 95 ] && cls=\047critical\047 || { [ "$pct" -ge 80 ] && cls=\047warning\047; }
+[ -f /tmp/wb_flash_cpu ] && cls="${cls:+$cls }flash"
+tip=$(printf \047Нагрузка: %s%%\\nLoad Avg: %s\\nЧастота: %s | Темп.: %s\\nЛКМ: htop (сортировка по CPU)\\nПКМ: топ-10 процессов по CPU\047 "$pct" "$la" "$mhz" "$temp")
+printf \047{"text": "%d%% CPU", "tooltip": "%s", "class": "%s"}\n\047 "$pct" "$tip" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/cpu.sh /mnt/root/.config/waybar/scripts/cpu.sh
+#
+echo -e '#!/usr/bin/env bash
+if [ -f /tmp/wb_flash_bat ]; then
+    # Берём текст из последнего кэша (или дефолт, если кэша ещё нет)
+    last_txt=$(cat /tmp/wb_last_bat 2>/dev/null || echo "☒☒☒☒☒")
+    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    exit 0
+fi
+bat=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)
+if [ -z "$bat" ]; then
+    prof=$(powerprofilesctl get 2>/dev/null)
+    tip=$(printf \047Питание: от сети (без батареи)\\nПрофиль: %s\\nЛКМ: сводка питания и системы\\nПКМ: профиль питания\047 "${prof:-—}")
+    echo "☒☒☒☒☒" > /tmp/wb_last_bat
+    printf \047{"text": "☒☒☒☒☒", "tooltip": "%s", "class": ["ac"]}\n\047 "$tip"
+    exit 0
+fi
+cap=$(cat "$bat/capacity")
+st=$(cat "$bat/status")
+cyc=$(cat "$bat/cycle_count" 2>/dev/null || echo \047—\047)
+pwr=$(awk \047{printf "%.1f", $1/1000000}\047 "$bat/power_now" 2>/dev/null || echo \047—\047)
+ico=$(awk -v c="$cap" \047BEGIN{
+    f = int((c + 10) / 20)
+    if (f > 5) f = 5
+    if (f < 0) f = 0
+    s = ""
+    for (i = 1; i <= 5; i++) s = s (i <= f ? "▮" : "▯")
+    print s
+}\047)
+cls=\047\047
+if [ "$st" = "Charging" ]; then
+    txt="⚡ $ico ${cap}%"
+    cls=\047charging\047
+elif [ "$st" = "Full" ] || [ "$cap" -ge 99 ]; then
+    txt="▮▮▮▮▮ ${cap}%"
+elif [ "$cap" -le 5 ]; then
+    txt="! $ico ${cap}%"
+    cls=\047critical\047
+elif [ "$cap" -le 15 ]; then
+    txt="$ico ${cap}%"
+    cls=\047warning\047
+else
+    txt="$ico ${cap}%"
+fi
+echo "$txt" > /tmp/wb_last_bat
+cls_json=\047[]\047
+[ -n "$cls" ] && cls_json="[\"$cls\"]"
+tip=$(printf \047Статус: %s\\nПотребление: %s Вт\\nЦиклов: %s\\nЛКМ: сводка upower\\nПКМ: профиль питания\047 "$st" "$pwr" "$cyc")
+printf \047{"text": "%s", "tooltip": "%s", "class": %s}\n\047 "$txt" "$tip" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/battery.sh /mnt/root/.config/waybar/scripts/battery.sh
+#
+echo -e '#!/usr/bin/env bash
+grep -q 1 /sys/class/leds/*::capslock/brightness 2>/dev/null && c=\047<b>C</b>\047 || c=\047c\047
+grep -q 1 /sys/class/leds/*::numlock/brightness 2>/dev/null && n=\047<b>N</b>\047 || n=\047n\047
+grep -q 1 /sys/class/leds/*::scrolllock/brightness 2>/dev/null && s=\047<b>S</b>\047 || s=\047s\047
+cls_json=\047[]\047
+[ -f /tmp/wb_flash_kbd ] && cls_json=\047["flash"]\047
+printf \047{"text": "%s%s%s", "class": %s}\n\047 "$c" "$n" "$s" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/kbd.sh /mnt/root/.config/waybar/scripts/kbd.sh
+#
+echo -e '#!/usr/bin/env bash
+if pkill -x wvkbd-mobintl; then
+    exit 0
+fi
+layouts=$(swaymsg -t get_inputs | jq -r \047([.[] | .xkb_active_layout_name // empty] + [.[] | .xkb_layout_names[]?]) | .[]\047 | awk \047!u[$0]++\047 | while IFS= read -r d; do
+    code=$(awk -v d="$d" \047
+        /<layout>/ { in_l=1; c="" }
+        /<\/layout>/ { in_l=0 }
+        in_l && /<name>/ { gsub(/<[^>]+>/, ""); gsub(/^ +| +$/, ""); if (!c) c=$0 }
+        in_l && /<description>/ { gsub(/<[^>]+>/, ""); gsub(/^ +| +$/, ""); if ($0==d) { print c; exit } }
+    \047 /usr/share/X11/xkb/rules/base.xml)
+    case "$code" in
+        us|gb|au|ca) echo simple ;;
+        ru|by|kz|ua|bg|rs|mk|mn) echo cyrillic ;;
+        ?*) echo "$code" ;;
+    esac
+done | awk \047!u[$0]++\047 | paste -sd, -)
+l="${layouts:-simple},special,nav,emoji"
+wvkbd-mobintl -l "$l" --landscape-layers "$l" &' | tee /mnt/home/"$username"/.config/waybar/scripts/toggle_osk.sh /mnt/root/.config/waybar/scripts/toggle_osk.sh
+#
+echo -e '#!/usr/bin/env bash
+if [ -f /tmp/wb_flash_lang ]; then
+    last_txt=$(cat /tmp/wb_last_lang 2>/dev/null || echo "EN")
+    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    exit 0
+fi
+lay=$(swaymsg -t get_inputs | awk -F\047"\047 \047/xkb_active_layout_name/{print $4; exit}\047)
+echo "$lay" | grep -qi rus && txt=RU || txt=EN
+echo "$txt" > /tmp/wb_last_lang
+printf \047{"text": "%s", "class": []}\n\047 "$txt"' | tee /mnt/home/"$username"/.config/waybar/scripts/lang.sh /mnt/root/.config/waybar/scripts/lang.sh
+#
+echo -e '#!/usr/bin/env bash
+if [ "$1" = "toggle" ]; then
+    if [ -f /tmp/wb_net_ext ]; then
+        ip=$(awk \047{print $1}\047 /tmp/wb_net_ext)
+        rm -f /tmp/wb_net_ext
+        if [ -n "$ip" ] && [ "$ip" != "offline" ]; then
+            printf \047%s\047 "$ip" | wl-copy
+            notify-send "Сеть" "Скопирован внешний IP: $ip"
+        fi
+    else
+        ip=$(ip -4 -o addr show scope global | awk \047NR==1{sub(/\/.*/,"",$4); print $4}\047)
+        : > /tmp/wb_net_ext
+        if [ -n "$ip" ]; then
+            printf \047%s\047 "$ip" | wl-copy
+            notify-send "Сеть" "Скопирован локальный IP: $ip"
+        fi
+    fi
+    exit 0
+fi
+if [ -f /tmp/wb_flash_net ]; then
+    last_txt=$(cat /tmp/wb_last_net 2>/dev/null || echo "offline")
+    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    exit 0
+fi
+if [ -f /tmp/wb_net_ext ]; then
+    ext=$(cat /tmp/wb_net_ext 2>/dev/null)
+    if [ -z "$ext" ]; then
+        host="1.1.1.1"
+        ip=$(curl -s --max-time 2 ifconfig.me)
+        ms=$(ping -c1 -W1 "$host" 2>/dev/null | awk -F\047time=\047 -v h="$host" \047NF>1{split($2,a," "); printf " (%s: %s ms)", h, a[1]}\047)
+        ext="${ip:-offline}${ip:+$ms}"
+        echo "$ext" > /tmp/wb_net_ext
+    fi
+    text="WAN: $ext"
+else
+    out=$(ip -4 -o addr show scope global | awk \047{sub(/\/.*/, "", $4); printf "%s%s: %s", (NR>1?", ":""), $2, $4}\047)
+    text="${out:-offline}"
+fi
+echo "$text" > /tmp/wb_last_net
+printf \047{"text": "%s", "class": []}\n\047 "$text"' | tee /mnt/home/"$username"/.config/waybar/scripts/netline.sh /mnt/root/.config/waybar/scripts/netline.sh
+#
+echo -e '#!/usr/bin/env bash
+fl=0
+[ -f /tmp/wb_flash_mem ] && fl=1
+awk -v fl="$fl" \047
+    /^MemTotal:/     { t=$2 }
+    /^MemAvailable:/ { a=$2 }
+    /^SwapTotal:/    { st=$2 }
+    /^SwapFree:/     { sf=$2 }
+    END {
+        u = t - a
+        su = st - sf
+        pct = (t > 0) ? int(u * 100 / t) : 0
+        cls = ""
+        if (pct >= 95) cls = "critical"
+        else if (pct >= 80) cls = "warning"
+        if (cls != "" && fl == 1) cls_json = "[\"" cls "\", \"flash\"]"
+        else if (cls != "") cls_json = "[\"" cls "\"]"
+        else if (fl == 1) cls_json = "[\"flash\"]"
+        else cls_json = "[]"
+        tip = sprintf("Занято: %.2f / %.2f GiB (%d%%)\\nДоступно: %.2f GiB\\nSwap: %.2f / %.2f GiB\\nЛКМ: htop (сортировка по ОЗУ)\\nПКМ: топ-10 процессов по ОЗУ",
+                      u/1048576, t/1048576, pct, a/1048576, su/1048576, st/1048576)
+
+        printf "{\"text\": \"💾 %.1f/%.1f GiB\", \"tooltip\": \"%s\", \"class\": %s}\n",
+               u/1048576, t/1048576, tip, cls_json
+    }
+\047 /proc/meminfo' | tee /mnt/home/"$username"/.config/waybar/scripts/memory.sh /mnt/root/.config/waybar/scripts/memory.sh
+#
+echo -e '#!/usr/bin/env bash
+loc="${LC_ALL:-${LC_MESSAGES:-${LANG:-en_US.UTF-8}}}"
+lang="${loc%%_*}"
+lang="${lang%%.*}"
+[ -z "$lang" ] && lang="en"
+term="${TERMINAL:-foot}"
+if [ "$lang" != "en" ]; then
+    man_dir="/usr/share/man/$lang"
+    pkg="man-pages-$lang"
+
+    if ! pacman -Q "$pkg" >/dev/null 2>&1; then
+        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\nЗапускаю установку...\n\n\047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\nНажмите Enter для выхода...\047; read _"
+        exit 0
+    fi
+    page=$(find "$man_dir" -type f 2>/dev/null | awk -F/ \047{
+        f = $NF
+        sub(/\.(gz|zst|xz|bz2)$/, "", f)
+        if (match(f, /\.[0-9][a-zA-Z]*$/)) {
+            name = substr(f, 1, RSTART - 1)
+            sec  = substr(f, RSTART + 1)
+            print name " (" sec ")"
+        }
+    }\047 | sort -u | wofi --dmenu -i -p "Man ($lang):")
+    [ -z "$page" ] && exit 0
+    sec=$(echo "$page" | awk \047{gsub(/[()]/,"",$2); print $2}\047)
+    name=$(echo "$page" | awk \047{print $1}\047)
+    "$term" -e env LANG="$loc" man -L "$lang" "$sec" "$name"
+else
+    if ! pacman -Q man-db man-pages >/dev/null 2>&1; then
+        "$term" -e sh -c "printf \047Пакеты man-db / man-pages не установлены.\nЗапускаю установку...\n\n\047; sudo pacman -S man-db man-pages; printf \047\nНажмите Enter для выхода...\047; read _"
+        exit 0
+    fi
+    page=$(find /usr/share/man/man* -type f 2>/dev/null | awk -F/ \047{
+        f = $NF
+        sub(/\.(gz|zst|xz|bz2)$/, "", f)
+        if (match(f, /\.[0-9][a-zA-Z]*$/)) {
+            name = substr(f, 1, RSTART - 1)
+            sec  = substr(f, RSTART + 1)
+            print name " (" sec ")"
+        }
+    }\047 | sort -u | wofi --dmenu -i -p "Man (en):")
+    [ -z "$page" ] && exit 0
+    sec=$(echo "$page" | awk \047{gsub(/[()]/,"",$2); print $2}\047)
+    name=$(echo "$page" | awk \047{print $1}\047)
+    "$term" -e env LANG="$loc" man "$sec" "$name"
+fi' | tee /mnt/home/"$username"/.config/waybar/scripts/man_help.sh /mnt/root/.config/waybar/scripts/man_help.sh
+#
+echo -e '#!/usr/bin/env bash
+snd="/usr/share/sounds/freedesktop/stereo/audio-volume-change.oga"
+notify_osd() {
+    local v m p ico
+    v=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null) || return
+    m=$(echo "$v" | grep -c MUTED)
+    p=$(echo "$v" | awk \047{printf "%d", $2*100}\047)
+    if [ "$m" -eq 1 ]; then
+        notify-send -a "volume" -u low -t 1500 \
+            -h string:x-canonical-private-synchronous:volume \
+            -h int:value:0 \
+            "🔇 Звук выключен"
+    else
+        [ "$p" -le 30 ] && ico="🔈" || { [ "$p" -le 70 ] && ico="🔉" || ico="🔊"; }
+        notify-send -a "volume" -u low -t 1500 \
+            -h string:x-canonical-private-synchronous:volume \
+            -h int:value:"$p" \
+            "$ico Громкость: ${p}%"
+        [ -f "$snd" ] && pw-play "$snd" >/dev/null 2>&1 &
+    fi
+}
+case "$1" in
+    toggle)
+        wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle
+        notify_osd
+        exit 0
+        ;;
+    up)
+        wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
+        [ -p /tmp/wb_pipe_vol ] && printf \047\n\047 > /tmp/wb_pipe_vol
+        notify_osd
+        exit 0
+        ;;
+    down)
+        wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
+        [ -p /tmp/wb_pipe_vol ] && printf \047\n\047 > /tmp/wb_pipe_vol
+        notify_osd
+        exit 0
+        ;;
+esac
+if [ -f /tmp/wb_flash_vol ]; then
+    last_txt=$(cat /tmp/wb_last_vol 2>/dev/null || echo "🔊 50%")
+    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    exit 0
+fi
+vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)
+if [ -z "$vol" ]; then
+    txt="<span foreground=\047#666666\047>🔇 --%</span>"
+    cls=\047["muted"]\047
+else
+    mute=$(echo "$vol" | grep -c MUTED)
+    pct=$(echo "$vol" | awk \047{printf "%d", $2*100}\047)
+
+    if [ "$mute" -eq 1 ]; then
+        txt="<span foreground=\047#666666\047>🔇 00%</span>"
+        cls=\047["muted"]\047
+    else
+        [ "$pct" -le 30 ] && ico="🔈" || { [ "$pct" -le 70 ] && ico="🔉" || ico="🔊"; }
+        txt="$ico ${pct}%"
+        cls=\047[]\047
+    fi
+fi
+echo "$txt" > /tmp/wb_last_vol
+printf \047{"text": "%s", "class": %s}\n\047 "$txt" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/volume.sh /mnt/root/.config/waybar/scripts/volume.sh
+#
+echo -e '#!/usr/bin/env bash
+KIND="$1"
+if [ "$KIND" = "web" ]; then
+    u=$(wl-paste -n 2>/dev/null | head -n1 | tr -d \047\r\047)
+    case "$u" in http://*|https://*) printf \047%s\047 "$u"; exit 0 ;; esac
+fi
+types=$(wl-paste -l 2>/dev/null)
+if echo "$types" | grep -q \047text/uri-list\047; then
+    uri=$(wl-paste -t text/uri-list 2>/dev/null | head -n1 | tr -d \047\r\047)
+    path=$(python3 -c \047import sys,urllib.parse; print(urllib.parse.unquote(urllib.parse.urlparse(sys.argv[1]).path))\047 "$uri" 2>/dev/null)
+else
+    path=$(wl-paste -n 2>/dev/null | head -n1 | tr -d \047\r\047)
+fi
+[ -e "$path" ] || exit 0
+case "$KIND" in
+    "")
+        printf \047%s\047 "$path"
+        ;;
+    image)
+        [ -f "$path" ] && file -b --mime-type "$path" | grep -q \047^image/\047 && printf \047%s\047 "$path"
+        ;;
+    text)
+        [ -f "$path" ] && file -b --mime-type "$path" | grep -Eq \047^(text/|application/(json|xml|x-shellscript|javascript))\047 && printf \047%s\047 "$path"
+        ;;
+    doc)
+        [ -f "$path" ] && printf \047%s\047 "$path" | grep -Eiq \047\.(odt|ods|odp|doc|docx|xls|xlsx|ppt|pptx|rtf|csv|md|markdown|txt|pdf)$\047 && printf \047%s\047 "$path"
+        ;;
+    web)
+        [ -f "$path" ] && printf \047%s\047 "$path" | grep -Eiq \047\.(html|htm|xhtml|mhtml|svg|pdf)$\047 && printf \047%s\047 "$path"
+        ;;
+esac' | tee /mnt/home/"$username"/.config/waybar/scripts/clip_path.sh /mnt/root/.config/waybar/scripts/clip_path.sh
 #
 #Создание конфигурации для wlsunset.
 echo -e "\033[36mНастройка GeoClue для нативного ночного режима wlsunset.\033[0m"
@@ -1993,7 +2468,8 @@ arch-chroot /mnt ln -sf /usr/lib/systemd/system/kmsconvt@.service /etc/systemd/s
 # 1. Системные службы
 arch-chroot /mnt systemctl enable acpid bluetooth fancontrol NetworkManager reflector.timer \
 ly@tty2 avahi-daemon ananicy-cpp dbus-broker rngd smartd smb iio-sensor-proxy \
-wsdd saned.socket cups.socket kmsvnc auditd usbguard nftables kmsvnc-watcher.service
+wsdd saned.socket cups.socket kmsvnc auditd usbguard nftables kmsvnc-watcher.service \
+power-profiles-daemon
 # 2. Пользовательские службы и сокеты (С --global)
 arch-chroot /mnt systemctl --global enable dbus-broker gcr-ssh-agent.socket
 read -p "Нажмите [Enter], чтобы продолжить..."
@@ -2120,17 +2596,13 @@ sed -i \047s/#TechnicalSymbol//\047 ~/.config/sway/config
 echo -e "\033[36mОбновление системного кэша шрифтов...\033[0m"
 arch-chroot /mnt fc-cache -fv
 #
-#Передача прав созданному пользователю.
-echo -e "\033[36mПередача прав созданному пользователю.\033[0m"
-arch-chroot /mnt chown -R "$username" /home/"$username"/
-#
 #Настройка samba (Стандартный набор программ взаимодействия Windows для Linux и Unix).
 echo -e "\033[36mНастройка samba (Стандартный набор программ взаимодействия Windows для Linux и Unix).\033[0m"
 mkdir /mnt/var/lib/samba/usershares
 arch-chroot /mnt groupadd -r sambashare
 arch-chroot /mnt chown root:sambashare /var/lib/samba/usershares
 arch-chroot /mnt chmod 1770 /var/lib/samba/usershares
-arch-chroot /mnt gpasswd sambashare -a "$username"
+arch-chroot /mnt gpasswd -a "$username" sambashare
 #
 #Настройка virtualbox учитывая хост/гость в Wayland.
 echo -e "\033[36mНастройка virtualbox учитывая хост/гость.\033[0m"
@@ -2202,6 +2674,11 @@ XDG_PICTURES_DIR="$HOME/Documents/Pictures"
 XDG_TEMPLATES_DIR="$HOME/Documents/Templates"
 XDG_VIDEOS_DIR="$HOME/Documents/Videos"' | tee /mnt/home/"$username"/.config/user-dirs.dirs /mnt/root/.config/user-dirs.dirs
 #
+#
+#Передача прав созданному пользователю.
+echo -e "\033[36mПередача прав созданному пользователю.\033[0m"
+arch-chroot /mnt chown -R "$username" /home/"$username"/
+arch-chroot /mnt gpasswd -a "$username" input
 #Ограничение прав к ключям ssh.
 echo -e "\033[36mОграничение прав к ключям ssh.\033[0m"
 chmod 600 /mnt/etc/ssh/sshd_config
