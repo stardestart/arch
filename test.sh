@@ -117,9 +117,9 @@ cmatrix \
 sway \
 waybar \
 wofi \
+xfce4-appfinder \
 jq \
-bemenu \
-bemenu-wayland \
+wmenu \
 ly \
 terminus-font \
 arch-audit \
@@ -827,6 +827,8 @@ XDG_MENU_PREFIX=arch-' >> /mnt/etc/environment
 echo -e "\033[36mСоздание общего конфига сканера.\033[0m"
 mkdir -p /mnt/etc/sane.d
 echo -e "localhost\n192.168.0.0/24" >> /mnt/etc/sane.d/net.conf
+echo -e "\033[36mДобавление пользователя в группу scanner...\033[0m"
+arch-chroot /mnt gpasswd scanner -a "$username"
 #
 #Формируется конфиг conky (Системный монитор).
 #Температура ядер процессора.
@@ -1174,7 +1176,7 @@ mode "resize" {
 # 4. Прозрачность окон
 #TechnicalSymbolV for_window [app_id="foot"] opacity 0.80
 #TechnicalSymbolV for_window [app_id="wofi"] opacity 0.90
-#TechnicalSymbolV for_window [app_id="bemenu"] opacity 0.90
+#TechnicalSymbolV for_window [app_id="wmenu"] opacity 0.90
 #TechnicalSymbolV for_window [app_id="vlc"] opacity 1.0
 #
 # Принудительная 100% непрозрачность для медиа и полноэкранного режима
@@ -1218,6 +1220,14 @@ for_window [app_id="audacious"] floating enable
 # Включить плавающий режим для календаря и часов KDE
 for_window [app_id="org.kde.calindori"] floating enable
 for_window [app_id="org.kde.kclock"] floating enable
+#
+# Правила окна для xfce4-appfinder
+for_window [app_id="xfce4-appfinder"] {
+    floating enable
+    border pixel 1
+    resize set 520 460
+    move position 10 40
+}
 #
 ########### НАТИВНАЯ НАСТРОЙКА ТАЧПАДА ###########
 input "type:touchpad" {
@@ -1303,7 +1313,7 @@ exec wlsunset -T 4500 -t 3500 -g 1
 exec telegram-desktop -startintray
 #
 # Автозапуск fastfetch и обновления.
-#TechnicalSymbolexec bash -c \047sleep 10; \\
+#TechnicalSymbol exec bash -c \047sleep 10; \\
 #TechnicalSymbol while [[ 1 -gt "$(ls -m /dev/pts | awk -F ", " \047\\\047\047{print $(NF-1)}\047\\\047\047)" ]]; \\
 #TechnicalSymbol do \\
 #TechnicalSymbol sleep 5; \\
@@ -1330,8 +1340,8 @@ exec swaymsg "workspace number $ws1; exec foot; exec nemo"
 # Используйте mod+enter, чтобы запустить нативный терминал Foot.
 bindsym $mod+Return exec foot
 #
-# Запуск меню программ Bemenu.
-bindsym $mod+d exec bemenu-run wayland -fn "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" --nb "#2b2b2b" --sf "#2b2bf9" --nf "#2bf92b" --sb "#f92b2b"
+# Запуск меню программ Wmenu.
+bindsym $mod+d exec wmenu-run -i -f "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" -N 2b2b2b -n 2bf92b -M 2b2b2b -m 2bf92b -S f92b2b -s 2b2bf9
 #
 # Используйте mod+f1, чтобы запустить браузер Firefox.
 bindsym $mod+F1 exec firefox
@@ -1344,6 +1354,9 @@ bindsym $mod+minus scratchpad show
 #
 # Снимок экрана.
 bindsym $mod+Print exec grim - | swappy -f - && canberra-gtk-play -i screen-capture
+#
+# Запуск меню приложений xfce4-appfinder.
+bindsym $mod+m exec pkill -x xfce4-appfinder || xfce4-appfinder --disable-server
 #
 ########### Распределение окон по рабочим столам ###########
 #
@@ -1396,8 +1409,8 @@ echo -e '[
             "exec": "~/.config/waybar/scripts/loop.sh jgmenu 3600 sh -c \047[ -f /tmp/wb_flash_jgmenu ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"<span font_family=\\x27Stalinist One\\x27> Arch Linux ☭ </span>\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: меню приложений (wofi)\nПКМ: о системе (Arch Linux)",
-            "on-click": "~/.config/waybar/scripts/click.sh jgmenu wofi --config ~/.config/wofi/config",
+            "tooltip-format": "ЛКМ: меню приложений (xfce4-appfinder)\nПКМ: о системе (Arch Linux)",
+            "on-click": "~/.config/waybar/scripts/click.sh jgmenu bash -c \047if pgrep -x xfce4-appfinder >/dev/null; then pkill -x xfce4-appfinder; exit 0; fi; swaymsg -q focus_follows_mouse no; (sleep 0.25; swaymsg -t subscribe \"[\\\"window\\\", \\\"workspace\\\"]\" | while read -r e; do echo \"$e\" | grep -qE \"\\\"change\\\":\\s*\\\"(focus|init)\\\"\" && pkill -x xfce4-appfinder && break; done) & W=$!; xfce4-appfinder --disable-server; swaymsg -q focus_follows_mouse yes; kill $W 2>/dev/null\047",
             "on-click-right": "~/.config/waybar/scripts/click.sh jgmenu ${TERMINAL:-foot} -e sh -c \047command -v fastfetch >/dev/null && fastfetch; printf \"=== Дополнительно ===\\n\"; sway -v; waybar -v; printf \"Пакетов pacman: %s (внешних/AUR: %s)\\n\" \"$(pacman -Qq | wc -l)\" \"$(pacman -Qmq | wc -l)\"; df -h / | awk \"NR==2{printf \\\"Корень (/): %s / %s (%s)\\n\\\", \\$3, \\$2, \\$5}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
         },
         "custom/inetbrowser": {
@@ -1512,7 +1525,7 @@ echo -e '[
             "return-type": "json",
             "tooltip": true,
             "tooltip-format": "ЛКМ: справка по SwayWM\nПКМ: man-страницы по локали",
-            "on-click": "~/.config/waybar/scripts/click.sh help bash ~/.config/wofi/menu_help.sh",
+            "on-click": "~/.config/waybar/scripts/click.sh help bash ~/.config/wofi/scripts/menu_help.sh",
             "on-click-right": "~/.config/waybar/scripts/click.sh help ~/.config/waybar/scripts/man_help.sh"
         },
         "custom/poweroff": {
@@ -1520,7 +1533,7 @@ echo -e '[
             "return-type": "json",
             "tooltip": true,
             "tooltip-format": "ЛКМ: выход / перезагрузка / выключение\nПКМ: перезагрузить Sway и Waybar",
-            "on-click": "~/.config/waybar/scripts/click.sh pwr bash ~/.config/wofi/menu_power.sh",
+            "on-click": "~/.config/waybar/scripts/click.sh pwr bash ~/.config/wofi/scripts/menu_power.sh",
             "on-click-right": "~/.config/waybar/scripts/click.sh pwr sh -c \047swaymsg reload && notify-send \"Sway / Waybar\" \"Конфигурация перезагружена\"\047"
         }
     },
@@ -1785,7 +1798,6 @@ printf \047{"text": "%d%% CPU", "tooltip": "%s", "class": "%s"}\n\047 "$pct" "$t
 #
 echo -e '#!/usr/bin/env bash
 if [ -f /tmp/wb_flash_bat ]; then
-    # Берём текст из последнего кэша (или дефолт, если кэша ещё нет)
     last_txt=$(cat /tmp/wb_last_bat 2>/dev/null || echo "☒☒☒☒☒")
     printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
     exit 0
@@ -2102,7 +2114,8 @@ echo 'polkit.addRule(function(action, subject) {
 echo -e "\033[36mСоздание подсказки.\033[0m"
 echo '#
 Win+Enter -- Запустить терминал (Foot).
-Win+D -- Запуск Bemenu (программа запуска).
+Win+D -- Запуск Wmenu (программа запуска).
+Win+M -- Запуск меню приложений xfce4-appfinder.
 Win+F1 -- Запустить Firefox.
 Win+Shift+Q -- Закрыть окно в фокусе.
 Print Screen -- Снимок выделенной области экрана (Ножницы).
@@ -2176,6 +2189,33 @@ gtk-font-name="Fantasque Sans Mono '"$font"'"
 gtk-icon-theme-name="Papirus-Dark"
 gtk-theme-name="Breeze-Dark"
 gtk-decoration-layout=menu:' > /mnt/usr/share/gtk-2.0/gtkrc
+echo '@define-color theme_bg_color #2b2b2b;
+@define-color theme_fg_color #b2b2b2;
+@define-color theme_base_color #232323;
+@define-color theme_text_color #b2b2b2;
+@define-color theme_selected_bg_color #283544;
+@define-color theme_selected_fg_color #ffffff;
+@define-color borders #3c3c3c;
+@define-color insensitive_bg_color #252525;
+@define-color insensitive_fg_color #6e6e6e;
+window.xfce4-appfinder {
+    font-family: "Fantasque Sans Mono", monospace;
+    font-size: '${font}'px;
+    border: 1px solid #3c3c3c;
+}' | tee /mnt/etc/gtk-3.0/gtk.css
+echo '@define-color window_bg_color #2b2b2b;
+@define-color window_fg_color #b2b2b2;
+@define-color view_bg_color #232323;
+@define-color view_fg_color #b2b2b2;
+@define-color headerbar_bg_color #2b2b2b;
+@define-color headerbar_fg_color #b2b2b2;
+@define-color card_bg_color #232323;
+@define-color card_fg_color #b2b2b2;
+@define-color popover_bg_color #2b2b2b;
+@define-color popover_fg_color #b2b2b2;
+@define-color accent_bg_color #283544;
+@define-color accent_color #4a7096;
+@define-color accent_fg_color #ffffff;' | tee /mnt/etc/gtk-4.0/gtk.css
 #
 echo -e "\033[36mСоздание конфига audacious.\033[0m"
 mkdir -p /mnt/home/"$username"/.config/audacious /mnt/root/.config/audacious
@@ -2232,38 +2272,82 @@ echo -e 'filter.properties = {\n    resample.quality = 10\n}' > /mnt/etc/pipewir
 #
 #Создание директории и конфига Wofi.
 echo -e "\033[36mСоздание конфига Wofi.\033[0m"
-echo '# Настройки поведения и внешнего вида Wofi
-show=drun
+echo 'show=drun
 width=400
 height=500
 location=top_left
-xoffset=10
-yoffset=40
+xoffset='$((font/2))'
+yoffset='$((font*2))'
 layer=overlay
 allow_images=true
-image_size=32
+image_size='$((font*2))'
 term=foot
 insensitive=true
 prompt=Поиск программы:' | tee /mnt/home/"$username"/.config/wofi/config /mnt/root/.config/wofi/config
+echo 'window {
+    font-family: "Fantasque Sans Mono", monospace;
+    font-size: '"$font"'px;
+    background-color: #2b2b2b;
+    color: #b2b2b2;
+    border: 1px solid #3c3c3c;
+    border-radius: 0px;
+}
+#input {
+    margin: 5px;
+    border: none;
+    border-radius: 0px;
+    background-color: #232323;
+    color: #ffffff;
+}
+#outer-box {
+    margin: 4px;
+}
+#entry {
+    padding: 6px 8px;
+}
+#entry:selected {
+    background-color: #283544;
+    color: #ffffff;
+    outline: none;
+}
+#img {
+    margin-right: '"$font"'px;
+}' | tee /mnt/home/"$username"/.config/wofi/style.css /mnt/root/.config/wofi/style.css
 echo '#!/bin/bash
-CHOSEN=$(echo -e "🛈  Подсказка по горячим клавишам\n📊  Переключить системный монитор Conky" | wofi --dmenu -p "Справка и Мониторинг:" --width=350 --height=150 --location=top_right --xoffset=-100 --yoffset=40)
+source ~/.config/wofi/scripts/wofi-lib.sh
+ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\n"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\n"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg:text:Графические эффекты"
+CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \
+    -D hide_search=true \
+    --width=350 --lines=3 \
+    --location=top_right --xoffset=-100 --yoffset='$((font*3))') || exit 0
 case "$CHOSEN" in
     *"Подсказка"*)
-        foot -t "floating_terminal" xed /help.txt &
+        foot -a "floating_terminal" xed /help.txt &
         ;;
-    *"Conky"*)
-        # Переключение Conky (если запущен - убиваем, если нет - запускаем)
+    *"Системный монитор"*)
         if pidof conky >/dev/null; then
             killall conky
         else
             conky &
         fi
         ;;
-esac' | tee /mnt/home/"$username"/.config/wofi/menu_help.sh /mnt/root/.config/wofi/menu_help.sh
-echo '#!/bin/bash
-CHOSEN=$(echo -e "🚪  Выйти из графической сессии Sway\n🔄  Перезагрузка компьютера\n⏻  Завершение работы (Выключение)" | wofi --dmenu -p "Управление питанием:" --width=350 --height=180 --location=top_right --xoffset=-10 --yoffset=40)
+    *"Графические эффекты"*)
+        swaymsg opacity toggle 0.9
+        ;;
+esac' | tee /mnt/home/"$username"/.config/wofi/scripts/menu_help.sh /mnt/root/.config/wofi/scripts/menu_help.sh
+echo -e '#!/bin/bash
+source ~/.config/wofi/scripts/wofi-lib.sh
+ITEMS="img:/usr/share/icons/Papirus-Dark/16x16/actions/application-exit.svg:text:Выход из Sway\n"
+ITEMS+="img:/usr/share/icons/Papirus/16x16/apps/system-reboot.svg:text:Перезагрузка\n"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/system-shutdown.svg:text:Завершение работы"
+CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \
+    -D hide_search=true \
+    --width=350 --lines=3 \
+    --location=top_right --xoffset=-10 --yoffset='$((font*3))') || exit 0
 case "$CHOSEN" in
-    *"Выйти"*)
+    *"Выход"*)
         swaynag -t warning -m \047Вы действительно хотите выйти из Sway?\047 -B \047Да, выйти\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
         ;;
     *"Перезагрузка"*)
@@ -2272,7 +2356,32 @@ case "$CHOSEN" in
     *"Завершение"*)
         systemctl poweroff
         ;;
-esac' | tee /mnt/home/"$username"/.config/wofi/menu_power.sh /mnt/root/.config/wofi/menu_power.sh
+esac' | tee /mnt/home/"$username"/.config/wofi/scripts/menu_power.sh /mnt/root/.config/wofi/scripts/menu_power.sh
+echo -e '#!/bin/bash
+run_wofi() {
+    if pgrep -x wofi >/dev/null; then
+        pkill -x wofi
+        return 1
+    fi
+    # Отключаем автофокус при наведении мыши, чтобы вести курсор через окна спокойно
+    swaymsg -q focus_follows_mouse no
+    (
+        sleep 0.2
+        swaymsg -t subscribe \047["window", "workspace"]\047 | while read -r event; do
+            if echo "$event" | grep -qE \047"change":\s*"(focus|init)"\047; then
+                pkill -x wofi
+                break
+            fi
+        done
+    ) &
+    local WATCHER_PID=$!
+    wofi "$@"
+    local RET=$?
+    # Возвращаем штатное поведение мыши в Sway и убиваем watcher
+    swaymsg -q focus_follows_mouse yes
+    kill "$WATCHER_PID" 2>/dev/null
+    return $RET
+}' | tee /mnt/home/"$username"/.config/wofi/scripts/wofi-lib.sh /mnt/root/.config/wofi/scripts/wofi-lib.sh
 #
 #Создание пользовательских директорий.
 echo -e "\033[36mСоздание пользовательских директорий.\033[0m"
@@ -2650,7 +2759,9 @@ esac' > /mnt/etc/NetworkManager/dispatcher.d/09-timezone
 #
 # Делаем системные скрипты и меню Wofi исполняемыми.
 echo -e "\033[36mВыдача прав на исполнение для системных скриптов и меню...\033[0m"
-chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/home/"$username"/.config/wofi/menu_help.sh /mnt/home/"$username"/.config/wofi/menu_power.sh /mnt/root/.config/wofi/menu_help.sh /mnt/root/.config/wofi/menu_power.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh
+chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh
+chmod +x /mnt/home/"$username"/.config/waybar/scripts/* /mnt/root/.config/waybar/scripts/*
+chmod +x /mnt/home/"$username"/.config/wofi/scripts/* /mnt/root/.config/wofi/scripts/*
 #
 #Удаленное включение компьютера с помощью Wake-on-LAN (WOL).
 echo -e "\033[36mУдаленное включение компьютера с помощью Wake-on-LAN (WOL).\033[0m"

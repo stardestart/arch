@@ -232,6 +232,7 @@ pinta \
 vlc \
 vlc-plugin-ffmpeg \
 libreoffice-still-ru \
+glow \
 hunspell \
 hunspell-en_us \
 hyphen \
@@ -242,6 +243,7 @@ gimagereader-gtk \
 tesseract-data-rus \
 tesseract-data-eng \
 kalgebra \
+bc \
 copyq \
 kamera \
 geeqie \
