@@ -1403,82 +1403,82 @@ echo -e '[
             "custom/help",
             "custom/poweroff"
         ],
-        "custom/sep#1": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
-        "custom/sep#2": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#1": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#2": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
         "custom/jgmenu": {
-            "exec": "~/.config/waybar/scripts/loop.sh jgmenu 3600 sh -c \047[ -f /tmp/wb_flash_jgmenu ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"<span font_family=\\x27Stalinist One\\x27> Arch Linux ☭ </span>\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh jgmenu 3600 sh -c \047[ -f /tmp/wb_flash_jgmenu ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"<span font_family=\0134\0134x27Stalinist One\0134\0134x27> Arch Linux ☭ </span>\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: меню приложений (xfce4-appfinder)\nПКМ: о системе (Arch Linux)",
-            "on-click": "~/.config/waybar/scripts/click.sh jgmenu bash -c \047if pgrep -x xfce4-appfinder >/dev/null; then pkill -x xfce4-appfinder; exit 0; fi; swaymsg -q focus_follows_mouse no; (sleep 0.25; swaymsg -t subscribe \"[\\\"window\\\", \\\"workspace\\\"]\" | while read -r e; do echo \"$e\" | grep -qE \"\\\"change\\\":\\s*\\\"(focus|init)\\\"\" && pkill -x xfce4-appfinder && break; done) & W=$!; xfce4-appfinder --disable-server; swaymsg -q focus_follows_mouse yes; kill $W 2>/dev/null\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh jgmenu ${TERMINAL:-foot} -e sh -c \047command -v fastfetch >/dev/null && fastfetch; printf \"=== Дополнительно ===\\n\"; sway -v; waybar -v; printf \"Пакетов pacman: %s (внешних/AUR: %s)\\n\" \"$(pacman -Qq | wc -l)\" \"$(pacman -Qmq | wc -l)\"; df -h / | awk \"NR==2{printf \\\"Корень (/): %s / %s (%s)\\n\\\", \\$3, \\$2, \\$5}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
+            "tooltip-format": "ЛКМ: меню приложений (xfce4-appfinder)\0134nПКМ: о системе (Arch Linux)",
+            "on-click": "~/.config/waybar/scripts/click.sh jgmenu bash -c \047if pgrep -x xfce4-appfinder >/dev/null; then pkill -x xfce4-appfinder; exit 0; fi; swaymsg -q focus_follows_mouse no; (sleep 0.25; swaymsg -t subscribe \0134"[\0134\0134\0134"window\0134\0134\0134", \0134\0134\0134"workspace\0134\0134\0134"]\0134" | while read -r e; do echo \0134"$e\0134" | grep -qE \0134"\0134\0134\0134"change\0134\0134\0134":\0134\0134s*\0134\0134\0134"(focus|init)\0134\0134\0134"\0134" && pkill -x xfce4-appfinder && break; done) & W=$!; xfce4-appfinder --disable-server; swaymsg -q focus_follows_mouse yes; kill $W 2>/dev/null\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh jgmenu ${TERMINAL:-foot} -e sh -c \047command -v fastfetch >/dev/null && fastfetch; printf \0134"=== Дополнительно ===\0134\0134n\0134"; sway -v; waybar -v; printf \0134"Пакетов pacman: %s (внешних/AUR: %s)\0134\0134n\0134" \0134"$(pacman -Qq | wc -l)\0134" \0134"$(pacman -Qmq | wc -l)\0134"; df -h / | awk \0134"NR==2{printf \0134\0134\0134"Корень (/): %s / %s (%s)\0134\0134n\0134\0134\0134", \0134\0134$3, \0134\0134$2, \0134\0134$5}\0134"; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047"
         },
         "custom/inetbrowser": {
-            "exec": "~/.config/waybar/scripts/loop.sh inet 3600 sh -c \047[ -f /tmp/wb_flash_inet ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🌐\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh inet 3600 sh -c \047[ -f /tmp/wb_flash_inet ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🌐\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: браузер (или URL/HTML из буфера)\nПКМ: lynx (или URL/HTML из буфера)",
-            "on-click": "~/.config/waybar/scripts/click.sh inet sh -c \047t=$(~/.config/waybar/scripts/clip_path.sh web); xdg-open \"${t:-about:blank}\"\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh inet sh -c \047t=$(~/.config/waybar/scripts/clip_path.sh web); ${TERMINAL:-foot} -e lynx ${t:+\"$t\"}\047"
+            "tooltip-format": "ЛКМ: браузер (или URL/HTML из буфера)\0134nПКМ: lynx (или URL/HTML из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh inet sh -c \047t=$(~/.config/waybar/scripts/clip_path.sh web); xdg-open \0134"${t:-about:blank}\0134"\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh inet sh -c \047t=$(~/.config/waybar/scripts/clip_path.sh web); ${TERMINAL:-foot} -e lynx ${t:+\0134"$t\0134"}\047"
         },
         "custom/filebrowser": {
-            "exec": "~/.config/waybar/scripts/loop.sh fm 3600 sh -c \047[ -f /tmp/wb_flash_fm ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🗂\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh fm 3600 sh -c \047[ -f /tmp/wb_flash_fm ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🗂\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: nemo (или путь из буфера)\nПКМ: mc (или путь из буфера)",
-            "on-click": "~/.config/waybar/scripts/click.sh fm sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh); nemo ${p:+\"$p\"}\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh fm sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh); [ -f \"$p\" ] && p=$(dirname \"$p\"); ${TERMINAL:-foot} -e mc ${p:+\"$p\"}\047"
+            "tooltip-format": "ЛКМ: nemo (или путь из буфера)\0134nПКМ: mc (или путь из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh fm sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh); nemo ${p:+\0134"$p\0134"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh fm sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh); [ -f \0134"$p\0134" ] && p=$(dirname \0134"$p\0134"); ${TERMINAL:-foot} -e mc ${p:+\0134"$p\0134"}\047"
         },
         "custom/libreoffice": {
-            "exec": "~/.config/waybar/scripts/loop.sh lo 3600 sh -c \047[ -f /tmp/wb_flash_lo ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🗋\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh lo 3600 sh -c \047[ -f /tmp/wb_flash_lo ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🗋\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: LibreOffice (или документ из буфера)\nПКМ: glow (или документ из буфера)",
-            "on-click": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); libreoffice ${p:+\"$p\"}\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); ${TERMINAL:-foot} -e glow \"${p:-~}\"\047"
+            "tooltip-format": "ЛКМ: LibreOffice (или документ из буфера)\0134nПКМ: glow (или документ из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); libreoffice ${p:+\0134"$p\0134"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); ${TERMINAL:-foot} -e glow \0134"${p:-~}\0134"\047"
         },
         "custom/xed": {
-            "exec": "~/.config/waybar/scripts/loop.sh xed 3600 sh -c \047[ -f /tmp/wb_flash_xed ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"📃\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh xed 3600 sh -c \047[ -f /tmp/wb_flash_xed ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"📃\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: xed (или текстовый файл из буфера)\nПКМ: nano (или текстовый файл из буфера)",
-            "on-click": "~/.config/waybar/scripts/click.sh xed sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh text); xed ${p:+\"$p\"}\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh xed sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh text); ${TERMINAL:-foot} -e nano ${p:+\"$p\"}\047"
+            "tooltip-format": "ЛКМ: xed (или текстовый файл из буфера)\0134nПКМ: nano (или текстовый файл из буфера)",
+            "on-click": "~/.config/waybar/scripts/click.sh xed sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh text); xed ${p:+\0134"$p\0134"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh xed sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh text); ${TERMINAL:-foot} -e nano ${p:+\0134"$p\0134"}\047"
         },
         "custom/calculator": {
-            "exec": "~/.config/waybar/scripts/loop.sh calc 3600 sh -c \047[ -f /tmp/wb_flash_calc ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🖩\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh calc 3600 sh -c \047[ -f /tmp/wb_flash_calc ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🖩\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: калькулятор (kalgebra)\nПКМ: консольный калькулятор (bc)",
+            "tooltip-format": "ЛКМ: калькулятор (kalgebra)\0134nПКМ: консольный калькулятор (bc)",
             "on-click": "~/.config/waybar/scripts/click.sh calc kalgebra",
             "on-click-right": "~/.config/waybar/scripts/click.sh calc ${TERMINAL:-foot} -e bc -lq"
         },
         "custom/kolourpaint": {
-            "exec": "~/.config/waybar/scripts/loop.sh paint 3600 sh -c \047[ -f /tmp/wb_flash_paint ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🎨\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh paint 3600 sh -c \047[ -f /tmp/wb_flash_paint ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🎨\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: kolourpaint (или картинка из буфера)\nПКМ: просмотр картинки в терминале (catimg)",
-            "on-click": "~/.config/waybar/scripts/click.sh paint sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh image); kolourpaint ${p:+\"$p\"}\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh paint sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh image); [ -n \"$p\" ] && ${TERMINAL:-foot} -e sh -c \"catimg \\\"\\$1\\\"; printf \\\"\\\\nНажмите Enter для выхода...\\\"; read _\" _ \"$p\" || notify-send \"KolourPaint\" \"Скопируйте файл изображения в Nemo\"\047"
+            "tooltip-format": "ЛКМ: kolourpaint (или картинка из буфера)\0134nПКМ: просмотр картинки в терминале (catimg)",
+            "on-click": "~/.config/waybar/scripts/click.sh paint sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh image); kolourpaint ${p:+\0134"$p\0134"}\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh paint sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh image); [ -n \0134"$p\0134" ] && ${TERMINAL:-foot} -e sh -c \0134"catimg \0134\0134\0134"\0134\0134$1\0134\0134\0134"; printf \0134\0134\0134"\0134\0134\0134\0134nНажмите Enter для выхода...\0134\0134\0134"; read _\0134" _ \0134"$p\0134" || notify-send \0134"KolourPaint\0134" \0134"Скопируйте файл изображения в Nemo\0134"\047"
         },
         "custom/kamoso": {
-            "exec": "~/.config/waybar/scripts/loop.sh cam 3600 sh -c \047[ -f /tmp/wb_flash_cam ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"📸\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh cam 3600 sh -c \047[ -f /tmp/wb_flash_cam ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"📸\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: веб-камера (kamoso)\nПКМ: камера в терминале (mpv)",
+            "tooltip-format": "ЛКМ: веб-камера (kamoso)\0134nПКМ: камера в терминале (mpv)",
             "on-click": "~/.config/waybar/scripts/click.sh cam kamoso",
             "on-click-right": "~/.config/waybar/scripts/click.sh cam ${TERMINAL:-foot} -e mpv --vo=tct av://v4l2:/dev/video0"
         },
         "custom/skanlite": {
-            "exec": "~/.config/waybar/scripts/loop.sh scan 3600 sh -c \047[ -f /tmp/wb_flash_scan ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🖨️\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh scan 3600 sh -c \047[ -f /tmp/wb_flash_scan ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🖨️\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: сканер (skanlite)\nПКМ: быстрый скан (scanimage)",
+            "tooltip-format": "ЛКМ: сканер (skanlite)\0134nПКМ: быстрый скан (scanimage)",
             "on-click": "~/.config/waybar/scripts/click.sh scan skanlite",
-            "on-click-right": "~/.config/waybar/scripts/click.sh scan sh -c \047out=~/Pictures/scan_$(date +%Y%m%d_%H%M%S).png; scanimage --format=png > \"$out\" && notify-send \"Сканер\" \"Сохранено: $out\" || notify-send \"Сканер\" \"Сканер не найден\"\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh scan sh -c \047out=~/Pictures/scan_$(date +%Y%m%d_%H%M%S).png; scanimage --format=png > \0134"$out\0134" && notify-send \0134"Сканер\0134" \0134"Сохранено: $out\0134" || notify-send \0134"Сканер\0134" \0134"Сканер не найден\0134"\047"
         },
         "sway/window": {
-            "format": "<span foreground=\"#f92b2b\">☭</span> {app_id} <span foreground=\"#f92b2b\">➤</span> {title} <span foreground=\"#f92b2b\">☭</span>",
+            "format": "<span foreground=\0134"#f92b2b\0134">☭</span> {app_id} <span foreground=\0134"#f92b2b\0134">➤</span> {title} <span foreground=\0134"#f92b2b\0134">☭</span>",
             "max-length": '$((font*8))',
             "rewrite": {
                 "^<span[^>]*>☭</span>  <span[^>]*>➤</span>  <span[^>]*>☭</span>$": "",
@@ -1487,54 +1487,54 @@ echo -e '[
             }
         },
         "custom/time": {
-            "exec": "~/.config/waybar/scripts/loop.sh time 1 sh -c \047[ -f /tmp/wb_flash_time ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"%s\\\", \\\"class\\\": %s}\\n\" \"$(date +%X)\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh time 1 sh -c \047[ -f /tmp/wb_flash_time ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"%s\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$(date +%X)\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: часы (kclock)\nПКМ: скопировать дату и время",
+            "tooltip-format": "ЛКМ: часы (kclock)\0134nПКМ: скопировать дату и время",
             "on-click": "~/.config/waybar/scripts/click.sh time kclock",
-            "on-click-right": "~/.config/waybar/scripts/click.sh time sh -c \047ts=$(date \"+%x %X\"); printf \"%s\" \"$ts\" | wl-copy && notify-send \"Время\" \"Скопировано: $ts\"\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh time sh -c \047ts=$(date \0134"+%x %X\0134"); printf \0134"%s\0134" \0134"$ts\0134" | wl-copy && notify-send \0134"Время\0134" \0134"Скопировано: $ts\0134"\047"
         },
         "custom/date": {
-            "exec": "~/.config/waybar/scripts/loop.sh date 60 sh -c \047[ -f /tmp/wb_flash_date ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; txt=$(date \"+%A, %d %B %Y (%V)\" | awk \"{print toupper(substr(\\$0,1,1)) substr(\\$0,2)}\"); printf \"{\\\"text\\\": \\\"%s\\\", \\\"class\\\": %s}\\n\" \"$txt\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh date 60 sh -c \047[ -f /tmp/wb_flash_date ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; txt=$(date \0134"+%A, %d %B %Y (%V)\0134" | awk \0134"{print toupper(substr(\0134\0134$0,1,1)) substr(\0134\0134$0,2)}\0134"); printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"%s\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$txt\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: календарь (calindori)\nПКМ: календарь на 3 месяца (cal)",
+            "tooltip-format": "ЛКМ: календарь (calindori)\0134nПКМ: календарь на 3 месяца (cal)",
             "on-click": "~/.config/waybar/scripts/click.sh date calindori",
-            "on-click-right": "~/.config/waybar/scripts/click.sh date ${TERMINAL:-foot} -e sh -c \047cal -3 -m; printf \"\\nНажмите Enter для выхода...\"; read _\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh date ${TERMINAL:-foot} -e sh -c \047cal -3 -m; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047"
         },
         "custom/volume": {
             "exec": "~/.config/waybar/scripts/loop.sh vol 1 ~/.config/waybar/scripts/volume.sh",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: выкл/вкл звук\nПКМ: микшер (pavucontrol-qt)\nКолесо: громкость ±5%",
+            "tooltip-format": "ЛКМ: выкл/вкл звук\0134nПКМ: микшер (pavucontrol-qt)\0134nКолесо: громкость ±5%",
             "on-click": "~/.config/waybar/scripts/click.sh vol ~/.config/waybar/scripts/volume.sh toggle",
             "on-click-right": "~/.config/waybar/scripts/click.sh vol pavucontrol-qt",
             "on-scroll-up": "~/.config/waybar/scripts/volume.sh up",
             "on-scroll-down": "~/.config/waybar/scripts/volume.sh down"
         },
         "custom/printscreen": {
-            "exec": "~/.config/waybar/scripts/loop.sh prt 3600 sh -c \047[ -f /tmp/wb_flash_prt ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"⎙\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh prt 3600 sh -c \047[ -f /tmp/wb_flash_prt ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"⎙\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: снимок области (grim + swappy)\nПКМ: снимок всего экрана",
-            "on-click": "~/.config/waybar/scripts/click.sh prt sh -c \047g=$(slurp) && grim -g \"$g\" - | swappy -f - && canberra-gtk-play -i screen-capture\047",
+            "tooltip-format": "ЛКМ: снимок области (grim + swappy)\0134nПКМ: снимок всего экрана",
+            "on-click": "~/.config/waybar/scripts/click.sh prt sh -c \047g=$(slurp) && grim -g \0134"$g\0134" - | swappy -f - && canberra-gtk-play -i screen-capture\047",
             "on-click-right": "~/.config/waybar/scripts/click.sh prt sh -c \047grim - | swappy -f - && canberra-gtk-play -i screen-capture\047"
         },
         "custom/help": {
-            "exec": "~/.config/waybar/scripts/loop.sh help 3600 sh -c \047[ -f /tmp/wb_flash_help ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"🛈\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh help 3600 sh -c \047[ -f /tmp/wb_flash_help ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"🛈\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: справка по SwayWM\nПКМ: man-страницы по локали",
+            "tooltip-format": "ЛКМ: справка по SwayWM\0134nПКМ: man-страницы по локали",
             "on-click": "~/.config/waybar/scripts/click.sh help bash ~/.config/wofi/scripts/menu_help.sh",
             "on-click-right": "~/.config/waybar/scripts/click.sh help ~/.config/waybar/scripts/man_help.sh"
         },
         "custom/poweroff": {
-            "exec": "~/.config/waybar/scripts/loop.sh pwr 3600 sh -c \047[ -f /tmp/wb_flash_pwr ] && cls=\"[\\\"flash\\\"]\" || cls=\"[]\"; printf \"{\\\"text\\\": \\\"⏻\\\", \\\"class\\\": %s}\\n\" \"$cls\"\047",
+            "exec": "~/.config/waybar/scripts/loop.sh pwr 3600 sh -c \047[ -f /tmp/wb_flash_pwr ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"⏻\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: выход / перезагрузка / выключение\nПКМ: перезагрузить Sway и Waybar",
+            "tooltip-format": "ЛКМ: выход / перезагрузка / выключение\0134nПКМ: перезагрузить Sway и Waybar",
             "on-click": "~/.config/waybar/scripts/click.sh pwr bash ~/.config/wofi/scripts/menu_power.sh",
-            "on-click-right": "~/.config/waybar/scripts/click.sh pwr sh -c \047swaymsg reload && notify-send \"Sway / Waybar\" \"Конфигурация перезагружена\"\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh pwr sh -c \047swaymsg reload && notify-send \0134"Sway / Waybar\0134" \0134"Конфигурация перезагружена\0134"\047"
         }
     },
 
@@ -1563,11 +1563,11 @@ echo -e '[
             "custom/sep#7",
             "custom/battery"
         ],
-        "custom/sep#3": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
-        "custom/sep#4": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
-        "custom/sep#5": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
-        "custom/sep#6": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
-        "custom/sep#7": { "format": "<span foreground=\"#f92b2b\"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#3": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#4": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#5": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#6": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
+        "custom/sep#7": { "format": "<span foreground=\0134"#f92b2b\0134"> ☭ </span>", "tooltip": false, "tooltip-format": "" },
         "sway/workspaces": {
             "disable-scroll": false,
             "all-outputs": true,
@@ -1583,28 +1583,28 @@ echo -e '[
             "return-type": "json",
             "tooltip": true,
             "on-click": "~/.config/waybar/scripts/click.sh cpu ${TERMINAL:-foot} -e htop -s PERCENT_CPU",
-            "on-click-right": "~/.config/waybar/scripts/click.sh cpu ${TERMINAL:-foot} -e sh -c \047ps -eo pid,pcpu,time,comm --sort=-pcpu | awk \"NR==1{printf \\\"%-7s %-6s %-10s %s\\\\n--------------------------------------\\\\n\\\", \\\"PID\\\", \\\"%CPU\\\", \\\"TIME\\\", \\\"PROCESS\\\"; next} NR<=11{printf \\\"%-7s %-6s %-10s %s\\\\n\\\", \\$1, \\$2\\\"%\\\", \\$3, \\$4}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh cpu ${TERMINAL:-foot} -e sh -c \047ps -eo pid,pcpu,time,comm --sort=-pcpu | awk \0134"NR==1{printf \0134\0134\0134"%-7s %-6s %-10s %s\0134\0134\0134\0134n--------------------------------------\0134\0134\0134\0134n\0134\0134\0134", \0134\0134\0134"PID\0134\0134\0134", \0134\0134\0134"%CPU\0134\0134\0134", \0134\0134\0134"TIME\0134\0134\0134", \0134\0134\0134"PROCESS\0134\0134\0134"; next} NR<=11{printf \0134\0134\0134"%-7s %-6s %-10s %s\0134\0134\0134\0134n\0134\0134\0134", \0134\0134$1, \0134\0134$2\0134\0134\0134"%\0134\0134\0134", \0134\0134$3, \0134\0134$4}\0134"; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047"
         },
         "custom/memory": {
             "exec": "~/.config/waybar/scripts/loop.sh mem 3 ~/.config/waybar/scripts/memory.sh",
             "return-type": "json",
             "tooltip": true,
             "on-click": "~/.config/waybar/scripts/click.sh mem ${TERMINAL:-foot} -e htop -s PERCENT_MEM",
-            "on-click-right": "~/.config/waybar/scripts/click.sh mem ${TERMINAL:-foot} -e sh -c \047ps -eo pid,pmem,rss,comm --sort=-rss | awk \"NR==1{printf \\\"%-7s %-6s %-10s %s\\\\n--------------------------------------\\\\n\\\", \\\"PID\\\", \\\"%MEM\\\", \\\"RAM\\\", \\\"PROCESS\\\"; next} NR<=11{printf \\\"%-7s %-6s %7.1f MiB %s\\\\n\\\", \\$1, \\$2\\\"%\\\", \\$3/1024, \\$4}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh mem ${TERMINAL:-foot} -e sh -c \047ps -eo pid,pmem,rss,comm --sort=-rss | awk \0134"NR==1{printf \0134\0134\0134"%-7s %-6s %-10s %s\0134\0134\0134\0134n--------------------------------------\0134\0134\0134\0134n\0134\0134\0134", \0134\0134\0134"PID\0134\0134\0134", \0134\0134\0134"%MEM\0134\0134\0134", \0134\0134\0134"RAM\0134\0134\0134", \0134\0134\0134"PROCESS\0134\0134\0134"; next} NR<=11{printf \0134\0134\0134"%-7s %-6s %7.1f MiB %s\0134\0134\0134\0134n\0134\0134\0134", \0134\0134$1, \0134\0134$2\0134\0134\0134"%\0134\0134\0134", \0134\0134$3/1024, \0134\0134$4}\0134"; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047"
         },
         "custom/netline": {
             "exec": "~/.config/waybar/scripts/loop.sh net 3 ~/.config/waybar/scripts/netline.sh",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: скопировать IP и сменить LAN/WAN\nПКМ: слушающие порты (ss)",
+            "tooltip-format": "ЛКМ: скопировать IP и сменить LAN/WAN\0134nПКМ: слушающие порты (ss)",
             "on-click": "~/.config/waybar/scripts/click.sh net ~/.config/waybar/scripts/netline.sh toggle",
-            "on-click-right": "~/.config/waybar/scripts/click.sh net ${TERMINAL:-foot} -e sh -c \047ss -tulnp | awk \"NR==1{printf \\\"%-6s %-24s %s\\\\n--------------------------------------------------\\\\n\\\", \\\"PROTO\\\", \\\"LOCAL ADDRESS:PORT\\\", \\\"PROCESS\\\"; next} {proc=\\$7; gsub(/users:\\(\\(|\\)\\)/, \\\"\\\", proc); printf \\\"%-6s %-24s %s\\\\n\\\", \\$1, \\$5, (proc?proc:\\\"-\\\")}\"; printf \"\\nНажмите Enter для выхода...\"; read _\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh net ${TERMINAL:-foot} -e sh -c \047ss -tulnp | awk \0134"NR==1{printf \0134\0134\0134"%-6s %-24s %s\0134\0134\0134\0134n--------------------------------------------------\0134\0134\0134\0134n\0134\0134\0134", \0134\0134\0134"PROTO\0134\0134\0134", \0134\0134\0134"LOCAL ADDRESS:PORT\0134\0134\0134", \0134\0134\0134"PROCESS\0134\0134\0134"; next} {proc=\0134\0134$7; gsub(/users:\0134\0134(\0134\0134(|\0134\0134)\0134\0134)/, \0134\0134\0134"\0134\0134\0134", proc); printf \0134\0134\0134"%-6s %-24s %s\0134\0134\0134\0134n\0134\0134\0134", \0134\0134$1, \0134\0134$5, (proc?proc:\0134\0134\0134"-\0134\0134\0134")}\0134"; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047"
         },
         "custom/lang": {
             "exec": "~/.config/waybar/scripts/loop.sh lang 1 ~/.config/waybar/scripts/lang.sh",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: переключить раскладку\nПКМ: экранная клавиатура",
+            "tooltip-format": "ЛКМ: переключить раскладку\0134nПКМ: экранная клавиатура",
             "on-click": "~/.config/waybar/scripts/click.sh lang swaymsg input type:keyboard xkb_switch_layout next",
             "on-click-right": "~/.config/waybar/scripts/click.sh lang ~/.config/waybar/scripts/toggle_osk.sh"
         },
@@ -1612,7 +1612,7 @@ echo -e '[
             "exec": "~/.config/waybar/scripts/loop.sh kbd 1 ~/.config/waybar/scripts/kbd.sh",
             "return-type": "json",
             "tooltip": true,
-            "tooltip-format": "ЛКМ: Caps Lock\nПКМ: Num Lock",
+            "tooltip-format": "ЛКМ: Caps Lock\0134nПКМ: Num Lock",
             "on-click": "~/.config/waybar/scripts/click.sh kbd ydotool key 58:1 58:0",
             "on-click-right": "~/.config/waybar/scripts/click.sh kbd ydotool key 69:1 69:0"
         },
@@ -1624,8 +1624,8 @@ echo -e '[
             "exec": "~/.config/waybar/scripts/loop.sh bat 5 ~/.config/waybar/scripts/battery.sh",
             "return-type": "json",
             "tooltip": true,
-            "on-click": "~/.config/waybar/scripts/click.sh bat ${TERMINAL:-foot} -e sh -c \047if [ -d /sys/class/power_supply/BAT0 ] || [ -d /sys/class/power_supply/BAT1 ]; then upower -i $(upower -e | grep battery | head -n1); else printf \"=== Питание и система ===\\n\"; uptime -p; printf \"\\n=== Профили питания ===\\n\"; powerprofilesctl list 2>/dev/null || echo \"powerprofilesctl не установлен\"; printf \"\\n=== Устройства UPower ===\\n\"; upower -d | grep -E \"Device:|state:|online:\" -A1 2>/dev/null; fi; printf \"\\nНажмите Enter для выхода...\"; read _\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh bat sh -c \047cur=$(powerprofilesctl get); list=$(powerprofilesctl list | awk -F: \"/^[* ]*[a-z-]+:/{gsub(/[* ]/,\\\"\\\",\\$1); print \\$1}\"); next=$(echo \"$list\" | awk -v c=\"$cur\" \"found{print; exit} \\$0==c{found=1}\"); [ -z \"$next\" ] && next=$(echo \"$list\" | head -n1); powerprofilesctl set \"$next\" && notify-send \"Профиль питания\" \"Активен: $next\"\047"
+            "on-click": "~/.config/waybar/scripts/click.sh bat ${TERMINAL:-foot} -e sh -c \047if [ -d /sys/class/power_supply/BAT0 ] || [ -d /sys/class/power_supply/BAT1 ]; then upower -i $(upower -e | grep battery | head -n1); else printf \0134"=== Питание и система ===\0134\0134n\0134"; uptime -p; printf \0134"\0134\0134n=== Профили питания ===\0134\0134n\0134"; powerprofilesctl list 2>/dev/null || echo \0134"powerprofilesctl не установлен\0134"; printf \0134"\0134\0134n=== Устройства UPower ===\0134\0134n\0134"; upower -d | grep -E \0134"Device:|state:|online:\0134" -A1 2>/dev/null; fi; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047",
+            "on-click-right": "~/.config/waybar/scripts/click.sh bat sh -c \047cur=$(powerprofilesctl get); list=$(powerprofilesctl list | awk -F: \0134"/^[* ]*[a-z-]+:/{gsub(/[* ]/,\0134\0134\0134"\0134\0134\0134",\0134\0134$1); print \0134\0134$1}\0134"); next=$(echo \0134"$list\0134" | awk -v c=\0134"$cur\0134" \0134"found{print; exit} \0134\0134$0==c{found=1}\0134"); [ -z \0134"$next\0134" ] && next=$(echo \0134"$list\0134" | head -n1); powerprofilesctl set \0134"$next\0134" && notify-send \0134"Профиль питания\0134" \0134"Активен: $next\0134"\047"
         }
     }
 ]' | tee /mnt/home/"$username"/.config/waybar/config.jsonc /mnt/root/.config/waybar/config.jsonc
