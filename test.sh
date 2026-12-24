@@ -1049,6 +1049,7 @@ foreground=2bf92b
 cursor=2b2b2b f92b2b' | tee /mnt/home/"$username"/.config/foot/foot.ini /mnt/root/.config/foot/foot.ini
 #
 #Создание директории и конфига sway (Тайловый оконный менеджер).
+mkdir /mnt/home/"$username"/.config/waybar/scripts/loop.sh /mnt/root/.config/waybar/scripts/loop.sh
 echo -e "\033[36mСоздание конфига sway (Тайловый оконный менеджер).\033[0m"
 echo -e '########### Основные настройки ###########
 #
