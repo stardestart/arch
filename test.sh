@@ -2314,6 +2314,7 @@ echo 'window {
 #img {
     margin-right: '"$font"'px;
 }' | tee /mnt/home/"$username"/.config/wofi/style.css /mnt/root/.config/wofi/style.css
+mkdir /mnt/home/"$username"/.config/wofi/scripts /mnt/root/.config/wofi/scripts
 echo '#!/bin/bash
 source ~/.config/wofi/scripts/wofi-lib.sh
 ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\n"
