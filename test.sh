@@ -1437,7 +1437,7 @@ echo -e '[
             "tooltip": true,
             "tooltip-format": "ЛКМ: LibreOffice (или документ из буфера)\0134nПКМ: glow (или документ из буфера)",
             "on-click": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); libreoffice ${p:+\0134"$p\0134"}\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); ${TERMINAL:-foot} -e glow \0134"${p:-~}\0134"\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh lo sh -c \047p=$(~/.config/waybar/scripts/clip_path.sh doc); ${TERMINAL:-foot} -e glow -p ${p:+\0134"$p\0134"}\047"
         },
         "custom/xed": {
             "exec": "~/.config/waybar/scripts/loop.sh xed 3600 sh -c \047[ -f /tmp/wb_flash_xed ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"📃\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
@@ -1963,7 +1963,7 @@ if [ "$lang" != "en" ]; then
     pkg="man-pages-$lang"
 
     if ! pacman -Q "$pkg" >/dev/null 2>&1; then
-        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\nЗапускаю установку...\0134n\0134n\0134047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\0134nНажмите Enter для выхода...\047; read _"
+        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\nЗапускаю установку...\0134n\0134n\047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\0134nНажмите Enter для выхода...\047; read _"
         exit 0
     fi
     page=$(find "$man_dir" -type f 2>/dev/null | awk -F/ \047{
@@ -2592,21 +2592,21 @@ echo -e "\033[36mСоздание скрипта, который после пе
 echo -e '#!/bin/bash
 sleep 10
 nmcli device wifi connect "'"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f" | sed s/.psk//)"'" password "'"$(grep Passphrase= /var/lib/iwd/"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f")" | sed s/Passphrase=//)"'"
-echo -e "\0134033[36mЗавершение установки.\0134033[0m"
+echo -e "\033[36mЗавершение установки.\033[0m"
 #
 #Счетчик.
 while [[ -z "$(xwininfo -root -tree | grep -i firefox | grep -i mozilla)" ]]; do
-    echo -e "\0134033[31mПродолжение установки! \0134033[0m"
+    echo -e "\033[31mПродолжение установки! \033[0m"
     sleep 5
 done
 sleep 10
 #
 #Обнаружение кулеров.
-echo -e "\0134033[36mОбнаружение кулеров.\0134033[0m"
+echo -e "\033[36mОбнаружение кулеров.\033[0m"
 sudo sensors-detect --auto
 #
 #Настройка браузера.
-echo -e "\0134033[36mНастройка браузера.\0134033[0m"
+echo -e "\033[36mНастройка браузера.\033[0m"
 ls ~/.mozilla/firefox/*.default-release
 echo -e \047user_pref("layout.css.devPixelsPerPx", "'"$fox"'");
 user_pref("accessibility.typeaheadfind", true);
@@ -2616,14 +2616,14 @@ user_pref("browser.startup.page", 3);
 user_pref("browser.download.useDownloadDir", false);\047 > $_/user.js
 #
 #Настройка sway.
-echo -e "\0134033[36mНастройка sway.\0134033[0m"
+echo -e "\033[36mНастройка sway.\033[0m"
 if [ -n "$(clinfo -l)" ];
     then sed -i \047s/#TechnicalSymbolV //\047 ~/.config/sway/config
     else sed -i \047/#TechnicalSymbolV /d\047 ~/.config/sway/config
 fi
 #
 #Настройка звука.
-echo -e "\0134033[36mНастройка звука.\0134033[0m"
+echo -e "\033[36mНастройка звука.\033[0m"
 soundmass=($(aplay -l | grep -i \047^card\047 | awk \047{print $2}\047 | tr -d \047:\047 | sort -u))
 for j in "${soundmass[@]}"
             do
@@ -2636,7 +2636,7 @@ amixer -c "$j" sset "HP/Speaker Auto Detect" unmute
 alsactl store
 #
 #Настройка внешнего вида программ.
-echo -e "\0134033[36mНастройка внешнего вида программ.\0134033[0m"
+echo -e "\033[36mНастройка внешнего вида программ.\033[0m"
 gsettings set org.gnome.desktop.interface gtk-theme "Breeze-Dark"
 gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
 gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
@@ -2653,15 +2653,15 @@ gsettings set org.cinnamon.desktop.default-applications.terminal exec-arg \047-e
 sudo timedatectl set-ntp true
 #
 #Cкопирует список пакетов из репозитория Debian.
-echo -e "\0134033[36mCкопирует список пакетов из репозитория Debian.\0134033[0m"
+echo -e "\033[36mCкопирует список пакетов из репозитория Debian.\033[0m"
 sudo debtap -u
 #
 #Создание двоичного кэша данных, хранящихся в файлах.desktop и MIME, которые фреймворк KService использует для поиска плагинов, приложений и других сервисов.
-echo -e "\0134033[36mСоздание двоичного кэша данных, хранящихся в файлах.desktop и MIME, которые фреймворк KService использует для поиска плагинов, приложений и других сервисов.\0134033[0m"
+echo -e "\033[36mСоздание двоичного кэша данных, хранящихся в файлах.desktop и MIME, которые фреймворк KService использует для поиска плагинов, приложений и других сервисов.\033[0m"
 kbuildsycoca6
 #
 #Настройка wine (Позволяет запускать приложения Windows).
-echo -e "\0134033[36mНастройка wine (Позволяет запускать приложения Windows).\0134033[0m"
+echo -e "\033[36mНастройка wine (Позволяет запускать приложения Windows).\033[0m"
 WINEARCH=win32 winetricks d3dx9
 winetricks dxvk
 #
@@ -2699,7 +2699,7 @@ xdg-mime default org.gnome.FileRoller.desktop application/x-bzip2
 #
 sudo nft list ruleset
 #Удаление временных файлов.
-echo -e "\0134033[36mУдаление временных файлов.\0134033[0m"
+echo -e "\033[36mУдаление временных файлов.\033[0m"
 sed -i \047/#TechnicalString/d\047 ~/.config/sway/config
 sed -i \047s/#TechnicalSymbol//\047 ~/.config/sway/config
 #rm ~/archinstall.sh' > /mnt/home/"$username"/archinstall.sh
