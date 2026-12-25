@@ -817,6 +817,7 @@ usbguard generate-policy > /mnt/etc/usbguard/rules.conf
 #Установка переменных окружения.
 echo -e "\\033[36mУстановка переменных окружения.\\033[0m"
 echo -e 'GTK_USE_PORTAL=1
+TERMINAL=foot
 QT_QPA_PLATFORM=wayland
 QT_QPA_PLATFORMTHEME=gtk3
 GDK_BACKEND=wayland,x11
@@ -1771,11 +1772,11 @@ trap \047[ "$(cat "$FLAG" 2>/dev/null)" = "$$" ] && rm -f "$FLAG"\047 EXIT
 sleep 0.12
 if [ "$(cat "$FLAG" 2>/dev/null)" = "$$" ]; then
     rm -f "$FLAG"
-    [ -p "$PIPE" ] && printf \047\n\047 > "$PIPE"
+    [ -p "$PIPE" ] && printf \047\0134n\047 > "$PIPE"
 fi
 if [ "$#" -gt 0 ]; then
     "$@"
-    [ -p "$PIPE" ] && printf \047\n\047 > "$PIPE"
+    [ -p "$PIPE" ] && printf \047\0134n\047 > "$PIPE"
 fi' | tee /mnt/home/"$username"/.config/waybar/scripts/click.sh /mnt/root/.config/waybar/scripts/click.sh
 #
 echo -e '#!/usr/bin/env bash
@@ -1794,21 +1795,21 @@ temp=$(awk \047{printf "%.0f°C", $1/1000; exit}\047 /sys/class/hwmon/hwmon*/tem
 cls=\047\047
 [ "$pct" -ge 95 ] && cls=\047critical\047 || { [ "$pct" -ge 80 ] && cls=\047warning\047; }
 [ -f /tmp/wb_flash_cpu ] && cls="${cls:+$cls }flash"
-tip=$(printf \047Нагрузка: %s%%\\nLoad Avg: %s\\nЧастота: %s | Темп.: %s\\nЛКМ: htop (сортировка по CPU)\\nПКМ: топ-10 процессов по CPU\047 "$pct" "$la" "$mhz" "$temp")
-printf \047{"text": "%d%% CPU", "tooltip": "%s", "class": "%s"}\n\047 "$pct" "$tip" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/cpu.sh /mnt/root/.config/waybar/scripts/cpu.sh
+tip=$(printf \047Нагрузка: %s%%\0134\0134nLoad Avg: %s\0134\0134nЧастота: %s | Темп.: %s\0134\0134nЛКМ: htop (сортировка по CPU)\0134\0134nПКМ: топ-10 процессов по CPU\047 "$pct" "$la" "$mhz" "$temp")
+printf \047{"text": "%d%% CPU", "tooltip": "%s", "class": "%s"}\0134n\047 "$pct" "$tip" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/cpu.sh /mnt/root/.config/waybar/scripts/cpu.sh
 #
 echo -e '#!/usr/bin/env bash
 if [ -f /tmp/wb_flash_bat ]; then
     last_txt=$(cat /tmp/wb_last_bat 2>/dev/null || echo "☒☒☒☒☒")
-    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    printf \047{"text": "%s", "class": ["flash"]}\0134n\047 "$last_txt"
     exit 0
 fi
 bat=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)
 if [ -z "$bat" ]; then
     prof=$(powerprofilesctl get 2>/dev/null)
-    tip=$(printf \047Питание: от сети (без батареи)\\nПрофиль: %s\\nЛКМ: сводка питания и системы\\nПКМ: профиль питания\047 "${prof:-—}")
+    tip=$(printf \047Питание: от сети (без батареи)\0134\0134nПрофиль: %s\0134\0134nЛКМ: сводка питания и системы\0134\0134nПКМ: профиль питания\047 "${prof:-—}")
     echo "☒☒☒☒☒" > /tmp/wb_last_bat
-    printf \047{"text": "☒☒☒☒☒", "tooltip": "%s", "class": ["ac"]}\n\047 "$tip"
+    printf \047{"text": "☒☒☒☒☒", "tooltip": "%s", "class": ["ac"]}\0134n\047 "$tip"
     exit 0
 fi
 cap=$(cat "$bat/capacity")
@@ -1841,8 +1842,8 @@ fi
 echo "$txt" > /tmp/wb_last_bat
 cls_json=\047[]\047
 [ -n "$cls" ] && cls_json="[\"$cls\"]"
-tip=$(printf \047Статус: %s\\nПотребление: %s Вт\\nЦиклов: %s\\nЛКМ: сводка upower\\nПКМ: профиль питания\047 "$st" "$pwr" "$cyc")
-printf \047{"text": "%s", "tooltip": "%s", "class": %s}\n\047 "$txt" "$tip" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/battery.sh /mnt/root/.config/waybar/scripts/battery.sh
+tip=$(printf \047Статус: %s\0134\0134nПотребление: %s Вт\0134\0134nЦиклов: %s\0134\0134nЛКМ: сводка upower\0134\0134nПКМ: профиль питания\047 "$st" "$pwr" "$cyc")
+printf \047{"text": "%s", "tooltip": "%s", "class": %s}\0134n\047 "$txt" "$tip" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/battery.sh /mnt/root/.config/waybar/scripts/battery.sh
 #
 echo -e '#!/usr/bin/env bash
 grep -q 1 /sys/class/leds/*::capslock/brightness 2>/dev/null && c=\047<b>C</b>\047 || c=\047c\047
@@ -1850,7 +1851,7 @@ grep -q 1 /sys/class/leds/*::numlock/brightness 2>/dev/null && n=\047<b>N</b>\04
 grep -q 1 /sys/class/leds/*::scrolllock/brightness 2>/dev/null && s=\047<b>S</b>\047 || s=\047s\047
 cls_json=\047[]\047
 [ -f /tmp/wb_flash_kbd ] && cls_json=\047["flash"]\047
-printf \047{"text": "%s%s%s", "class": %s}\n\047 "$c" "$n" "$s" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/kbd.sh /mnt/root/.config/waybar/scripts/kbd.sh
+printf \047{"text": "%s%s%s", "class": %s}\0134n\047 "$c" "$n" "$s" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/kbd.sh /mnt/root/.config/waybar/scripts/kbd.sh
 #
 echo -e '#!/usr/bin/env bash
 if pkill -x wvkbd-mobintl; then
@@ -1859,7 +1860,7 @@ fi
 layouts=$(swaymsg -t get_inputs | jq -r \047([.[] | .xkb_active_layout_name // empty] + [.[] | .xkb_layout_names[]?]) | .[]\047 | awk \047!u[$0]++\047 | while IFS= read -r d; do
     code=$(awk -v d="$d" \047
         /<layout>/ { in_l=1; c="" }
-        /<\/layout>/ { in_l=0 }
+        /<\0134/layout>/ { in_l=0 }
         in_l && /<name>/ { gsub(/<[^>]+>/, ""); gsub(/^ +| +$/, ""); if (!c) c=$0 }
         in_l && /<description>/ { gsub(/<[^>]+>/, ""); gsub(/^ +| +$/, ""); if ($0==d) { print c; exit } }
     \047 /usr/share/X11/xkb/rules/base.xml)
@@ -1875,13 +1876,13 @@ wvkbd-mobintl -l "$l" --landscape-layers "$l" &' | tee /mnt/home/"$username"/.co
 echo -e '#!/usr/bin/env bash
 if [ -f /tmp/wb_flash_lang ]; then
     last_txt=$(cat /tmp/wb_last_lang 2>/dev/null || echo "EN")
-    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    printf \047{"text": "%s", "class": ["flash"]}\0134n\047 "$last_txt"
     exit 0
 fi
 lay=$(swaymsg -t get_inputs | awk -F\047"\047 \047/xkb_active_layout_name/{print $4; exit}\047)
 echo "$lay" | grep -qi rus && txt=RU || txt=EN
 echo "$txt" > /tmp/wb_last_lang
-printf \047{"text": "%s", "class": []}\n\047 "$txt"' | tee /mnt/home/"$username"/.config/waybar/scripts/lang.sh /mnt/root/.config/waybar/scripts/lang.sh
+printf \047{"text": "%s", "class": []}\0134n\047 "$txt"' | tee /mnt/home/"$username"/.config/waybar/scripts/lang.sh /mnt/root/.config/waybar/scripts/lang.sh
 #
 echo -e '#!/usr/bin/env bash
 if [ "$1" = "toggle" ]; then
@@ -1893,7 +1894,7 @@ if [ "$1" = "toggle" ]; then
             notify-send "Сеть" "Скопирован внешний IP: $ip"
         fi
     else
-        ip=$(ip -4 -o addr show scope global | awk \047NR==1{sub(/\/.*/,"",$4); print $4}\047)
+        ip=$(ip -4 -o addr show scope global | awk \047NR==1{sub(/\0134/.*/,"",$4); print $4}\047)
         : > /tmp/wb_net_ext
         if [ -n "$ip" ]; then
             printf \047%s\047 "$ip" | wl-copy
@@ -1904,7 +1905,7 @@ if [ "$1" = "toggle" ]; then
 fi
 if [ -f /tmp/wb_flash_net ]; then
     last_txt=$(cat /tmp/wb_last_net 2>/dev/null || echo "offline")
-    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    printf \047{"text": "%s", "class": ["flash"]}\0134n\047 "$last_txt"
     exit 0
 fi
 if [ -f /tmp/wb_net_ext ]; then
@@ -1918,11 +1919,11 @@ if [ -f /tmp/wb_net_ext ]; then
     fi
     text="WAN: $ext"
 else
-    out=$(ip -4 -o addr show scope global | awk \047{sub(/\/.*/, "", $4); printf "%s%s: %s", (NR>1?", ":""), $2, $4}\047)
+    out=$(ip -4 -o addr show scope global | awk \047{sub(/\0134/.*/, "", $4); printf "%s%s: %s", (NR>1?", ":""), $2, $4}\047)
     text="${out:-offline}"
 fi
 echo "$text" > /tmp/wb_last_net
-printf \047{"text": "%s", "class": []}\n\047 "$text"' | tee /mnt/home/"$username"/.config/waybar/scripts/netline.sh /mnt/root/.config/waybar/scripts/netline.sh
+printf \047{"text": "%s", "class": []}\0134n\047 "$text"' | tee /mnt/home/"$username"/.config/waybar/scripts/netline.sh /mnt/root/.config/waybar/scripts/netline.sh
 #
 echo -e '#!/usr/bin/env bash
 fl=0
@@ -1939,14 +1940,14 @@ awk -v fl="$fl" \047
         cls = ""
         if (pct >= 95) cls = "critical"
         else if (pct >= 80) cls = "warning"
-        if (cls != "" && fl == 1) cls_json = "[\"" cls "\", \"flash\"]"
-        else if (cls != "") cls_json = "[\"" cls "\"]"
-        else if (fl == 1) cls_json = "[\"flash\"]"
+        if (cls != "" && fl == 1) cls_json = "[\0134"" cls "\0134", \0134"flash\0134"]"
+        else if (cls != "") cls_json = "[\0134"" cls "\0134"]"
+        else if (fl == 1) cls_json = "[\0134"flash\0134"]"
         else cls_json = "[]"
-        tip = sprintf("Занято: %.2f / %.2f GiB (%d%%)\\nДоступно: %.2f GiB\\nSwap: %.2f / %.2f GiB\\nЛКМ: htop (сортировка по ОЗУ)\\nПКМ: топ-10 процессов по ОЗУ",
+        tip = sprintf("Занято: %.2f / %.2f GiB (%d%%)\0134\0134nДоступно: %.2f GiB\0134\0134nSwap: %.2f / %.2f GiB\0134\0134nЛКМ: htop (сортировка по ОЗУ)\0134\0134nПКМ: топ-10 процессов по ОЗУ",
                       u/1048576, t/1048576, pct, a/1048576, su/1048576, st/1048576)
 
-        printf "{\"text\": \"💾 %.1f/%.1f GiB\", \"tooltip\": \"%s\", \"class\": %s}\n",
+        printf "{\0134"text\0134": \0134"💾 %.1f/%.1f GiB\0134", \0134"tooltip\0134": \0134"%s\0134", \0134"class\0134": %s}\0134n",
                u/1048576, t/1048576, tip, cls_json
     }
 \047 /proc/meminfo' | tee /mnt/home/"$username"/.config/waybar/scripts/memory.sh /mnt/root/.config/waybar/scripts/memory.sh
@@ -1962,13 +1963,13 @@ if [ "$lang" != "en" ]; then
     pkg="man-pages-$lang"
 
     if ! pacman -Q "$pkg" >/dev/null 2>&1; then
-        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\nЗапускаю установку...\n\n\047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\nНажмите Enter для выхода...\047; read _"
+        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\nЗапускаю установку...\0134n\0134n\0134047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\0134nНажмите Enter для выхода...\047; read _"
         exit 0
     fi
     page=$(find "$man_dir" -type f 2>/dev/null | awk -F/ \047{
         f = $NF
-        sub(/\.(gz|zst|xz|bz2)$/, "", f)
-        if (match(f, /\.[0-9][a-zA-Z]*$/)) {
+        sub(/\0134.(gz|zst|xz|bz2)$/, "", f)
+        if (match(f, /\0134.[0-9][a-zA-Z]*$/)) {
             name = substr(f, 1, RSTART - 1)
             sec  = substr(f, RSTART + 1)
             print name " (" sec ")"
@@ -1980,13 +1981,13 @@ if [ "$lang" != "en" ]; then
     "$term" -e env LANG="$loc" man -L "$lang" "$sec" "$name"
 else
     if ! pacman -Q man-db man-pages >/dev/null 2>&1; then
-        "$term" -e sh -c "printf \047Пакеты man-db / man-pages не установлены.\nЗапускаю установку...\n\n\047; sudo pacman -S man-db man-pages; printf \047\nНажмите Enter для выхода...\047; read _"
+        "$term" -e sh -c "printf \047Пакеты man-db / man-pages не установлены.\0134nЗапускаю установку...\0134n\0134n\047; sudo pacman -S man-db man-pages; printf \047\0134nНажмите Enter для выхода...\047; read _"
         exit 0
     fi
     page=$(find /usr/share/man/man* -type f 2>/dev/null | awk -F/ \047{
         f = $NF
-        sub(/\.(gz|zst|xz|bz2)$/, "", f)
-        if (match(f, /\.[0-9][a-zA-Z]*$/)) {
+        sub(/\0134.(gz|zst|xz|bz2)$/, "", f)
+        if (match(f, /\0134.[0-9][a-zA-Z]*$/)) {
             name = substr(f, 1, RSTART - 1)
             sec  = substr(f, RSTART + 1)
             print name " (" sec ")"
@@ -2006,15 +2007,15 @@ notify_osd() {
     m=$(echo "$v" | grep -c MUTED)
     p=$(echo "$v" | awk \047{printf "%d", $2*100}\047)
     if [ "$m" -eq 1 ]; then
-        notify-send -a "volume" -u low -t 1500 \
-            -h string:x-canonical-private-synchronous:volume \
-            -h int:value:0 \
+        notify-send -a "volume" -u low -t 1500 \0134
+            -h string:x-canonical-private-synchronous:volume \0134
+            -h int:value:0 \0134
             "🔇 Звук выключен"
     else
         [ "$p" -le 30 ] && ico="🔈" || { [ "$p" -le 70 ] && ico="🔉" || ico="🔊"; }
-        notify-send -a "volume" -u low -t 1500 \
-            -h string:x-canonical-private-synchronous:volume \
-            -h int:value:"$p" \
+        notify-send -a "volume" -u low -t 1500 \0134
+            -h string:x-canonical-private-synchronous:volume \0134
+            -h int:value:"$p" \0134
             "$ico Громкость: ${p}%"
         [ -f "$snd" ] && pw-play "$snd" >/dev/null 2>&1 &
     fi
@@ -2027,20 +2028,20 @@ case "$1" in
         ;;
     up)
         wpctl set-volume -l 1.0 @DEFAULT_AUDIO_SINK@ 5%+
-        [ -p /tmp/wb_pipe_vol ] && printf \047\n\047 > /tmp/wb_pipe_vol
+        [ -p /tmp/wb_pipe_vol ] && printf \047\0134n\047 > /tmp/wb_pipe_vol
         notify_osd
         exit 0
         ;;
     down)
         wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-
-        [ -p /tmp/wb_pipe_vol ] && printf \047\n\047 > /tmp/wb_pipe_vol
+        [ -p /tmp/wb_pipe_vol ] && printf \047\0134n\047 > /tmp/wb_pipe_vol
         notify_osd
         exit 0
         ;;
 esac
 if [ -f /tmp/wb_flash_vol ]; then
     last_txt=$(cat /tmp/wb_last_vol 2>/dev/null || echo "🔊 50%")
-    printf \047{"text": "%s", "class": ["flash"]}\n\047 "$last_txt"
+    printf \047{"text": "%s", "class": ["flash"]}\0134n\047 "$last_txt"
     exit 0
 fi
 vol=$(wpctl get-volume @DEFAULT_AUDIO_SINK@ 2>/dev/null)
@@ -2061,7 +2062,7 @@ else
     fi
 fi
 echo "$txt" > /tmp/wb_last_vol
-printf \047{"text": "%s", "class": %s}\n\047 "$txt" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/volume.sh /mnt/root/.config/waybar/scripts/volume.sh
+printf \047{"text": "%s", "class": %s}\0134n\047 "$txt" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/volume.sh /mnt/root/.config/waybar/scripts/volume.sh
 #
 echo -e '#!/usr/bin/env bash
 KIND="$1"
@@ -2266,10 +2267,10 @@ monitor.bluez.rules = [
 echo -e "\033[36mНастройка звука.\033[0m"
 mkdir -p /mnt/etc/pipewire/pipewire.conf.d/
 # Прописываем наивысшее качество ресемплинга (10) и алгоритм
-echo -e 'context.properties = {\n    spa.bluez5.codecs = [ ldac aptx_hd aptx sbc_xq sbc ]\n}' > /mnt/etc/pipewire/pipewire.conf.d/99-custom-audio.conf
+echo -e 'context.properties = {\0134n    spa.bluez5.codecs = [ ldac aptx_hd aptx sbc_xq sbc ]\0134n}' > /mnt/etc/pipewire/pipewire.conf.d/99-custom-audio.conf
 # Для изменения именно качества ресемпла создается файл client.conf:
 mkdir -p /mnt/etc/pipewire/client.conf.d/
-echo -e 'filter.properties = {\n    resample.quality = 10\n}' > /mnt/etc/pipewire/client.conf.d/99-resample.conf
+echo -e 'filter.properties = {\0134n    resample.quality = 10\0134n}' > /mnt/etc/pipewire/client.conf.d/99-resample.conf
 #
 #Создание директории и конфига Wofi.
 echo -e "\033[36mСоздание конфига Wofi.\033[0m"
@@ -2317,12 +2318,12 @@ echo 'window {
 mkdir /mnt/home/"$username"/.config/wofi/scripts /mnt/root/.config/wofi/scripts
 echo '#!/bin/bash
 source ~/.config/wofi/scripts/wofi-lib.sh
-ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\n"
-ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\n"
+ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\0134n"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg:text:Графические эффекты"
-CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \
-    -D hide_search=true \
-    --width=350 --lines=3 \
+CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
+    -D hide_search=true \0134
+    --width=350 --lines=3 \0134
     --location=top_right --xoffset=-100 --yoffset='$((font*3))') || exit 0
 case "$CHOSEN" in
     *"Подсказка"*)
@@ -2341,12 +2342,12 @@ case "$CHOSEN" in
 esac' | tee /mnt/home/"$username"/.config/wofi/scripts/menu_help.sh /mnt/root/.config/wofi/scripts/menu_help.sh
 echo -e '#!/bin/bash
 source ~/.config/wofi/scripts/wofi-lib.sh
-ITEMS="img:/usr/share/icons/Papirus-Dark/16x16/actions/application-exit.svg:text:Выход из Sway\n"
-ITEMS+="img:/usr/share/icons/Papirus/16x16/apps/system-reboot.svg:text:Перезагрузка\n"
+ITEMS="img:/usr/share/icons/Papirus-Dark/16x16/actions/application-exit.svg:text:Выход из Sway\0134n"
+ITEMS+="img:/usr/share/icons/Papirus/16x16/apps/system-reboot.svg:text:Перезагрузка\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/system-shutdown.svg:text:Завершение работы"
-CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \
-    -D hide_search=true \
-    --width=350 --lines=3 \
+CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
+    -D hide_search=true \0134
+    --width=350 --lines=3 \0134
     --location=top_right --xoffset=-10 --yoffset='$((font*3))') || exit 0
 case "$CHOSEN" in
     *"Выход"*)
@@ -2591,21 +2592,21 @@ echo -e "\033[36mСоздание скрипта, который после пе
 echo -e '#!/bin/bash
 sleep 10
 nmcli device wifi connect "'"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f" | sed s/.psk//)"'" password "'"$(grep Passphrase= /var/lib/iwd/"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f")" | sed s/Passphrase=//)"'"
-echo -e "\\033[36mЗавершение установки.\\033[0m"
+echo -e "\0134033[36mЗавершение установки.\0134033[0m"
 #
 #Счетчик.
 while [[ -z "$(xwininfo -root -tree | grep -i firefox | grep -i mozilla)" ]]; do
-    echo -e "\\033[31mПродолжение установки! \\033[0m"
+    echo -e "\0134033[31mПродолжение установки! \0134033[0m"
     sleep 5
 done
 sleep 10
 #
 #Обнаружение кулеров.
-echo -e "\\033[36mОбнаружение кулеров.\\033[0m"
+echo -e "\0134033[36mОбнаружение кулеров.\0134033[0m"
 sudo sensors-detect --auto
 #
 #Настройка браузера.
-echo -e "\\033[36mНастройка браузера.\\033[0m"
+echo -e "\0134033[36mНастройка браузера.\0134033[0m"
 ls ~/.mozilla/firefox/*.default-release
 echo -e \047user_pref("layout.css.devPixelsPerPx", "'"$fox"'");
 user_pref("accessibility.typeaheadfind", true);
@@ -2615,14 +2616,14 @@ user_pref("browser.startup.page", 3);
 user_pref("browser.download.useDownloadDir", false);\047 > $_/user.js
 #
 #Настройка sway.
-echo -e "\\033[36mНастройка sway.\\033[0m"
+echo -e "\0134033[36mНастройка sway.\0134033[0m"
 if [ -n "$(clinfo -l)" ];
     then sed -i \047s/#TechnicalSymbolV //\047 ~/.config/sway/config
     else sed -i \047/#TechnicalSymbolV /d\047 ~/.config/sway/config
 fi
 #
 #Настройка звука.
-echo -e "\\033[36mНастройка звука.\\033[0m"
+echo -e "\0134033[36mНастройка звука.\0134033[0m"
 soundmass=($(aplay -l | grep -i \047^card\047 | awk \047{print $2}\047 | tr -d \047:\047 | sort -u))
 for j in "${soundmass[@]}"
             do
@@ -2635,7 +2636,7 @@ amixer -c "$j" sset "HP/Speaker Auto Detect" unmute
 alsactl store
 #
 #Настройка внешнего вида программ.
-echo -e "\\033[36mНастройка внешнего вида программ.\\033[0m"
+echo -e "\0134033[36mНастройка внешнего вида программ.\0134033[0m"
 gsettings set org.gnome.desktop.interface gtk-theme "Breeze-Dark"
 gsettings set org.gnome.desktop.interface color-scheme "prefer-dark"
 gsettings set org.gnome.desktop.interface icon-theme Papirus-Dark
@@ -2652,15 +2653,15 @@ gsettings set org.cinnamon.desktop.default-applications.terminal exec-arg \047-e
 sudo timedatectl set-ntp true
 #
 #Cкопирует список пакетов из репозитория Debian.
-echo -e "\\033[36mCкопирует список пакетов из репозитория Debian.\\033[0m"
+echo -e "\0134033[36mCкопирует список пакетов из репозитория Debian.\0134033[0m"
 sudo debtap -u
 #
 #Создание двоичного кэша данных, хранящихся в файлах.desktop и MIME, которые фреймворк KService использует для поиска плагинов, приложений и других сервисов.
-echo -e "\\033[36mСоздание двоичного кэша данных, хранящихся в файлах.desktop и MIME, которые фреймворк KService использует для поиска плагинов, приложений и других сервисов.\\033[0m"
+echo -e "\0134033[36mСоздание двоичного кэша данных, хранящихся в файлах.desktop и MIME, которые фреймворк KService использует для поиска плагинов, приложений и других сервисов.\0134033[0m"
 kbuildsycoca6
 #
 #Настройка wine (Позволяет запускать приложения Windows).
-echo -e "\\033[36mНастройка wine (Позволяет запускать приложения Windows).\\033[0m"
+echo -e "\0134033[36mНастройка wine (Позволяет запускать приложения Windows).\0134033[0m"
 WINEARCH=win32 winetricks d3dx9
 winetricks dxvk
 #
@@ -2698,7 +2699,7 @@ xdg-mime default org.gnome.FileRoller.desktop application/x-bzip2
 #
 sudo nft list ruleset
 #Удаление временных файлов.
-echo -e "\\033[36mУдаление временных файлов.\\033[0m"
+echo -e "\0134033[36mУдаление временных файлов.\0134033[0m"
 sed -i \047/#TechnicalString/d\047 ~/.config/sway/config
 sed -i \047s/#TechnicalSymbol//\047 ~/.config/sway/config
 #rm ~/archinstall.sh' > /mnt/home/"$username"/archinstall.sh
