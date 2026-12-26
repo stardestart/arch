@@ -2003,50 +2003,90 @@ awk -v fl="$fl" \047
 \047 /proc/meminfo' | tee /mnt/home/"$username"/.config/waybar/scripts/memory.sh /mnt/root/.config/waybar/scripts/memory.sh
 #
 echo -e '#!/usr/bin/env bash
+# Подключаем библиотеку wofi
+WOFI_LIB="$HOME/.config/wofi/scripts/wofi-lib.sh"
+if [ -f "$WOFI_LIB" ]; then
+    source "$WOFI_LIB"
+else
+    run_wofi() { wofi "$@"; }
+fi
+# Определяем локаль
 loc="${LC_ALL:-${LC_MESSAGES:-${LANG:-en_US.UTF-8}}}"
 lang="${loc%%_*}"
 lang="${lang%%.*}"
 [ -z "$lang" ] && lang="en"
 term="${TERMINAL:-foot}"
+# Проверка базовых пакетов
+if ! pacman -Q man-db man-pages >/dev/null 2>&1; then
+    "$term" -e sh -c "printf \047Пакеты man-db / man-pages не установлены.\0134nЗапускаю установку...\0134n\0134n\047; sudo pacman -S man-db man-pages; printf \047\0134nНажмите Enter для выхода...\047; read _"
+    exit 0
+fi
 if [ "$lang" != "en" ]; then
-    man_dir="/usr/share/man/$lang"
     pkg="man-pages-$lang"
-
     if ! pacman -Q "$pkg" >/dev/null 2>&1; then
-        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\nЗапускаю установку...\0134n\0134n\047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\0134nНажмите Enter для выхода...\047; read _"
+        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\0134nЗапускаю установку...\0134n\0134n\047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\0134nНажмите Enter для выхода...\047; read _"
         exit 0
     fi
-    page=$(find "$man_dir" -type f 2>/dev/null | awk -F/ \047{
+fi
+# Собираем список установленных команд и сортируем: сначала локальные, затем английские
+page=$(
+    {
+        # 1. Имена всех исполняемых файлов из PATH и системных sbin
+        IFS=: read -ra dirs <<< "$PATH:/sbin:/usr/sbin:/usr/local/sbin"
+        for d in "${dirs[@]}"; do
+            [ -d "$d" ] && find "$d" -maxdepth 1 \0134( -type f -o -type l \0134) -printf "BIN:%f\0134n" 2>/dev/null
+        done
+
+        # 2. Локализованные man-страницы
+        if [ "$lang" != "en" ] && [ -d "/usr/share/man/$lang" ]; then
+            find "/usr/share/man/$lang" -type f 2>/dev/null | sed "s|^|LOC:|"
+        fi
+        # 3. Английские man-страницы
+        find /usr/share/man/man* -type f 2>/dev/null | sed "s|^|ENG:|"
+    } | awk -F/ -v l="$lang" \047
+    /^BIN:/ {
+        bin[substr($0, 5)] = 1
+        next
+    }
+    /^(LOC|ENG):/ {
+        tag = substr($0, 1, 3)
         f = $NF
         sub(/\0134.(gz|zst|xz|bz2)$/, "", f)
         if (match(f, /\0134.[0-9][a-zA-Z]*$/)) {
             name = substr(f, 1, RSTART - 1)
             sec  = substr(f, RSTART + 1)
-            print name " (" sec ")"
+            key  = name " (" sec ")"
+            if (name in bin) {
+                if (tag == "LOC") {
+                    has_loc[key] = 1
+                } else if (tag == "ENG") {
+                    has_eng[key] = 1
+                }
+            }
         }
-    }\047 | sort -u | wofi --dmenu -i -p "Man ($lang):")
-    [ -z "$page" ] && exit 0
-    sec=$(echo "$page" | awk \047{gsub(/[()]/,"",$2); print $2}\047)
-    name=$(echo "$page" | awk \047{print $1}\047)
-    "$term" -e env LANG="$loc" man -L "$lang" "$sec" "$name"
+    }
+    END {
+        for (k in has_loc) {
+            printf "1\0134t%s [%s]\0134n", k, l
+        }
+        for (k in has_eng) {
+            if (!(k in has_loc)) {
+                printf "2\0134t%s [en]\0134n", k
+            }
+        }
+    }\047 | sort -u | cut -f2 | run_wofi --dmenu -i -p "Man ($lang/en):" \0134
+        --width=350 \0134
+        --location=top_right --xoffset='$((font*2))' --yoffset=0
+) || exit 0
+[ -z "$page" ] && exit 0
+# Парсим выбор вида: "ls (1) [ru]"
+name=$(echo "$page" | awk \047{print $1}\047)
+sec=$(echo "$page" | awk \047{gsub(/[()]/,"",$2); print $2}\047)
+chosen_lang=$(echo "$page" | awk \047{gsub(/[\0134[\0134]]/,"",$3); print $3}\047)
+if [ "$chosen_lang" = "en" ]; then
+    "$term" -e env LANG=C.UTF-8 man -L en "$sec" "$name"
 else
-    if ! pacman -Q man-db man-pages >/dev/null 2>&1; then
-        "$term" -e sh -c "printf \047Пакеты man-db / man-pages не установлены.\0134nЗапускаю установку...\0134n\0134n\047; sudo pacman -S man-db man-pages; printf \047\0134nНажмите Enter для выхода...\047; read _"
-        exit 0
-    fi
-    page=$(find /usr/share/man/man* -type f 2>/dev/null | awk -F/ \047{
-        f = $NF
-        sub(/\0134.(gz|zst|xz|bz2)$/, "", f)
-        if (match(f, /\0134.[0-9][a-zA-Z]*$/)) {
-            name = substr(f, 1, RSTART - 1)
-            sec  = substr(f, RSTART + 1)
-            print name " (" sec ")"
-        }
-    }\047 | sort -u | wofi --dmenu -i -p "Man (en):")
-    [ -z "$page" ] && exit 0
-    sec=$(echo "$page" | awk \047{gsub(/[()]/,"",$2); print $2}\047)
-    name=$(echo "$page" | awk \047{print $1}\047)
-    "$term" -e env LANG="$loc" man "$sec" "$name"
+    "$term" -e env LANG="$loc" man -L "$chosen_lang" "$sec" "$name"
 fi' | tee /mnt/home/"$username"/.config/waybar/scripts/man_help.sh /mnt/root/.config/waybar/scripts/man_help.sh
 #
 echo -e '#!/usr/bin/env bash
@@ -2376,7 +2416,7 @@ ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
     --width=350 --lines=3 \0134
-    --location=top_right --xoffset=-100 --yoffset='$((font*3))') || exit 0
+    --location=top_right --xoffset=-'$((font*2))' --yoffset=0 || exit 0
 case "$CHOSEN" in
     *"Подсказка"*)
         foot -a "floating_terminal" xed /help.txt &
@@ -2401,7 +2441,7 @@ ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/system-shutdown.svg:text:З
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
     --width=350 --lines=3 \0134
-    --location=top_right --xoffset=-10 --yoffset='$((font*3))') || exit 0
+    --location=top_right --xoffset=0 --yoffset=0 || exit 0
 case "$CHOSEN" in
     *"Выход"*)
         swaynag -t warning -m \047Вы действительно хотите выйти из Sway?\047 -B \047Да, выйти\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
