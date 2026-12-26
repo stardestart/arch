@@ -1033,6 +1033,54 @@ echo '{
   ]
 }' | tee /mnt/home/"$username"/.config/swaync/config.json /mnt/root/.config/swaync/config.json
 #
+echo '#!/bin/bash
+# Если включен режим "Не беспокоить" (DND), не проигрываем звуки (кроме Critical)
+if [ "$(swaync-client -D)" = "true" ] && [ "$SWAYNC_URGENCY" != "Critical" ]; then
+    exit 0
+fi
+# 1. Сверхважные алерты
+if [ "$SWAYNC_URGENCY" = "Critical" ]; then
+    pw-play /usr/share/sounds/freedesktop/stereo/dialog-error.oga &
+    exit 0
+fi
+# Останавливаем предыдущий звук, чтобы не наслаивались
+killall -q pw-play 2>/dev/null
+# Берем имя приложения (если пусто — берем desktop-entry)
+APP="${SWAYNC_APP_NAME:-$SWAYNC_DESKTOP_ENTRY}"
+case "$APP" in
+    # --- ЗВУК И ГРОМКОСТЬ ---
+    "pa-notify" | "volume-change" | "swayosd" | "avizo")
+        pw-play /usr/share/sounds/freedesktop/stereo/audio-volume-change.oga &
+        ;;
+    # --- ИНТЕРНЕТ И СЕТЬ (NetworkManager) ---
+    "nm-no-connection")
+        pw-play /usr/share/sounds/freedesktop/stereo/network-connectivity-lost.oga &
+        ;;
+    "nm-device" | "network" | "NetworkManager" | "nm-applet")
+        # У NetworkManager одно имя приложения, поэтому различаем по заголовку/тексту
+        if [[ "$SWAYNC_SUMMARY" == *"отключ"* || "$SWAYNC_SUMMARY" == *"Disconnected"* || "$SWAYNC_BODY" == *"разорвано"* ]]; then
+            pw-play /usr/share/sounds/freedesktop/stereo/network-connectivity-lost.oga &
+        else
+            pw-play /usr/share/sounds/freedesktop/stereo/network-connectivity-established.oga &
+        fi
+        ;;
+    # --- СИСТЕМНЫЕ ОПЕРАЦИИ (Диски, Скриншоты) ---
+    "udiskie" | "device-notifier")
+        pw-play /usr/share/sounds/freedesktop/stereo/device-added.oga &
+        ;;
+    "flameshot" | "spectacle" | "screenshot" | "grim" | "grimblast" | "swappy")
+        pw-play /usr/share/sounds/freedesktop/stereo/screen-capture.oga &
+        ;;
+    # --- СООБЩЕНИЯ И МЕССЕНДЖЕРЫ ---
+    "TelegramDesktop" | "Telegram Desktop" | "org.telegram.desktop" | "telegram" | "discord" | "vesktop" | "element")
+        pw-play /usr/share/sounds/freedesktop/stereo/message-new-instant.oga &
+        ;;
+    # --- ВСЕ ОСТАЛЬНЫЕ УВЕДОМЛЕНИЯ ПО УМОЛЧАНИЮ ---
+    *)
+        pw-play /usr/share/sounds/freedesktop/stereo/message.oga &
+        ;;
+esac' | tee /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh
+#
 #Настройки терминала Foot.
 echo -e "\033[36mНастройки терминала Foot.\033[0m"
 echo 'font=Fantasque Sans Mono:size='$font'
@@ -1103,9 +1151,9 @@ bindsym button3 floating toggle
 bindsym button2 move scratchpad
 #
 # Определяем имена для рабочих областей по умолчанию.
-set $ws1 "1: 🏠"
-set $ws2 "2: 🌍"
-set $ws3 "3: 🎮"
+set $ws1 "1"
+set $ws2 "2"
+set $ws3 "3"
 set $ws4 "4"
 set $ws5 "5"
 set $ws6 "6"
@@ -1162,21 +1210,21 @@ mode "resize" {
 }
 #
 ########### Внешний вид ###########
-# 1. Скругление углов (SwayFX)
+#TechnicalSymbolV # Скругление углов (SwayFX)
 #TechnicalSymbolV corner_radius '$font'
 #TechnicalSymbolV smart_corner_radius on
 #TechnicalSymbolV for_window [app_id="waybar"] corner_radius 0
 #
-# 2. Затемнение неактивных окон (SwayFX)
+#TechnicalSymbolV # Затемнение неактивных окон (SwayFX)
 #TechnicalSymbolV for_window [all] dim 0.35
 #
-# 3. Эффекты теней (SwayFX)
+#TechnicalSymbolV # Эффекты теней (SwayFX)
 #TechnicalSymbolV shadows on
 #TechnicalSymbolV shadows_on_csd off
 #TechnicalSymbolV shadow_blur_radius 15
 #TechnicalSymbolV shadow_color #000000A0
 #
-# 4. Прозрачность окон
+#TechnicalSymbolV # Прозрачность окон
 #TechnicalSymbolV for_window [app_id="foot"] opacity 0.80
 #TechnicalSymbolV for_window [app_id="wofi"] opacity 0.90
 #TechnicalSymbolV for_window [app_id="wmenu"] opacity 0.90
@@ -1225,8 +1273,8 @@ for_window [app_id="org.kde.kclock"] floating enable
 for_window [app_id="xfce4-appfinder"] {
     floating enable
     border pixel 1
-    resize set 520 460
-    move position 10 40
+    resize set '"$(($font*50))"' '"$(($font*70))"'
+    move position -'$font' -'$font'
 }
 #
 ########### НАТИВНАЯ НАСТРОЙКА ТАЧПАДА ###########
@@ -1284,7 +1332,7 @@ exec swayidle -w \\
 # Воспроизведение звука входа
 exec pw-play /usr/share/sounds/freedesktop/stereo/service-login.oga
 #
-# Приветственное уведомление при входе в систему (Текст адаптирован под Sway)
+# Приветственное уведомление при входе в систему
 exec notify-send -t 10000 -i user-red-home "☭ Доброго времени суток ☭" "В меню 🛈 -- Шпаргалка по SwayWM."
 #
 # Автоматический сканер уязвимостей Arch Linux при старте
@@ -1299,10 +1347,10 @@ exec blueman-applet
 exec /usr/lib/geoclue-2.0/demos/agent
 exec systemctl restart kmsvnc.service
 #
-# Менеджер буфера обмена CopyQ (Нативная работа в Wayland)
+# Менеджер буфера обмена CopyQ
 exec copyq
 #
-# Демон безопасности USBGuard (Запуск БЕЗ sudo, права предоставит Polkit)
+# Демон безопасности USBGuard
 exec usbguard-qt
 #
 # Мультимедиа, Календари и Мессенджеры в трей
@@ -1363,9 +1411,8 @@ bindsym $mod+m exec pkill -x xfce4-appfinder || xfce4-appfinder --disable-server
 # Firefox будет автоматически запускаться на 2 рабочем столе (Замена class на app_id)
 assign [app_id="firefox"] workspace number $ws2
 #
-# Steam будет запускаться на 3 рабочем столе (Фильтр адаптирован под XWayland-окна Steam)
+# Steam будет запускаться на 3 рабочем столе
 assign [class="Steam"] workspace number $ws3
-assign [app_id="vlc"] workspace number $ws4
 #
 exec firefox; #TechnicalString
 exec bash -c \047sleep 10; ~/archinstall.sh > /dev/pts/1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
@@ -1571,11 +1618,16 @@ echo -e '[
         "sway/workspaces": {
             "disable-scroll": false,
             "all-outputs": true,
-            "format": "{name}",
+            "format": "{icon}",
+            "format-icons": {
+                "1": "🏠",
+                "2": "🌍",
+                "3": "🎮"
+            },
             "persistent-workspaces": {
-                "1: 🏠": [],
-                "2: 🌍": [],
-                "3: 🎮": []
+                "1": [],
+                "2": [],
+                "3": []
             }
         },
         "custom/cpu": {
@@ -2268,7 +2320,9 @@ mkdir -p /mnt/etc/pipewire/pipewire.conf.d/
 echo -e 'context.properties = {\0134n    spa.bluez5.codecs = [ ldac aptx_hd aptx sbc_xq sbc ]\0134n}' > /mnt/etc/pipewire/pipewire.conf.d/99-custom-audio.conf
 # Для изменения именно качества ресемпла создается файл client.conf:
 mkdir -p /mnt/etc/pipewire/client.conf.d/
-echo -e 'filter.properties = {\0134n    resample.quality = 10\0134n}' > /mnt/etc/pipewire/client.conf.d/99-resample.conf
+echo -e 'filter.properties = {
+    resample.quality = 10
+}' > /mnt/etc/pipewire/client.conf.d/99-resample.conf
 #
 #Создание директории и конфига Wofi.
 echo -e "\033[36mСоздание конфига Wofi.\033[0m"
@@ -2761,7 +2815,7 @@ esac' > /mnt/etc/NetworkManager/dispatcher.d/09-timezone
 #
 # Делаем системные скрипты и меню Wofi исполняемыми.
 echo -e "\033[36mВыдача прав на исполнение для системных скриптов и меню...\033[0m"
-chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh
+chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh
 chmod +x /mnt/home/"$username"/.config/waybar/scripts/* /mnt/root/.config/waybar/scripts/*
 chmod +x /mnt/home/"$username"/.config/wofi/scripts/* /mnt/root/.config/wofi/scripts/*
 #
