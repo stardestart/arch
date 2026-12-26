@@ -995,7 +995,7 @@ export XDG_SESSION_DESKTOP=sway
 export XDG_SESSION_TYPE=wayland
 export QT_QPA_PLATFORMTHEME=gtk3
 export XCURSOR_THEME=breeze_cursors
-export XCURSOR_SIZE=24
+export XCURSOR_SIZE='"$(($font*2))"'
 export SSH_AUTH_SOCK=$XDG_RUNTIME_DIR/gcr/ssh' | tee /mnt/home/"$username"/.profile /mnt/root/.profile
 #
 #Редактирование конфига сервера уведомлений.
@@ -1212,10 +1212,7 @@ client.placeholder      #000000 #000000 #b2b2b2 #000000 #000000
 # ПРАВИЛА ПОВЕДЕНИЯ ОКНОН
 #
 # Внешний вид терминала Foot
-# Если вы запускаете foot в режиме плавающего окна:
-for_window [app_id="foot" title="floating_terminal"] floating enable
-for_window [app_id="foot" title="floating_terminal"] sticky enable
-for_window [app_id="foot" title="floating_terminal"] resize set '$xterm'
+for_window [app_id="foot"] floating enable, sticky enable, resize set '$xterm'
 #
 # Включить плавающий режим для музыкального плеера Audacious
 for_window [app_id="audacious"] floating enable
@@ -2597,7 +2594,7 @@ nmcli device wifi connect "'"$(find /var/lib/iwd -type f -name "*.psk" -printf "
 echo -e "\033[36mЗавершение установки.\033[0m"
 #
 #Счетчик.
-while [[ -z "$(xwininfo -root -tree | grep -i firefox | grep -i mozilla)" ]]; do
+while [[ -z "$(swaymsg -t get_tree | grep -iE '"app_id": "firefox"|"name": ".*Mozilla Firefox"')" ]]; do
     echo -e "\033[31mПродолжение установки! \033[0m"
     sleep 5
 done
