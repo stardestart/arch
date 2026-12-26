@@ -883,6 +883,7 @@ gap_x = '"$(($font*2))"', --Отступ от края.
 own_window = true, --Собственное окно.
 own_window_class = "Conky", --Класс окна.
 own_window_type = "override", --Тип окна.
+--own_window_hints = "undecorated,above,sticky,skip_taskbar,skip_pager",
 own_window_color = "#962b2b2b", --Прозрачность окна.
 use_xft = true } --Использование шрифтов X сервера.
 conky.text = [[ #Наполнение виджета.
@@ -2316,7 +2317,7 @@ echo 'window {
     margin-right: '"$font"'px;
 }' | tee /mnt/home/"$username"/.config/wofi/style.css /mnt/root/.config/wofi/style.css
 mkdir /mnt/home/"$username"/.config/wofi/scripts /mnt/root/.config/wofi/scripts
-echo '#!/bin/bash
+echo -e '#!/bin/bash
 source ~/.config/wofi/scripts/wofi-lib.sh
 ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\0134n"
@@ -2330,10 +2331,11 @@ case "$CHOSEN" in
         foot -a "floating_terminal" xed /help.txt &
         ;;
     *"Системный монитор"*)
-        if pidof conky >/dev/null; then
-            killall conky
+        CONF="$HOME/.config/conky/conky.conf"
+        if grep -qE \047^[[:space:]]*--own_window_hints\047 "$CONF"; then
+            sed -i -E \047s/^([[:space:]]*)--own_window_hints/\01341own_window_hints/\047 "$CONF"
         else
-            conky &
+            sed -i -E \047s/^([[:space:]]*)own_window_hints/\01341--own_window_hints/\047 "$CONF"
         fi
         ;;
     *"Графические эффекты"*)
@@ -2583,7 +2585,7 @@ ly@tty2 avahi-daemon ananicy-cpp dbus-broker rngd smartd smb iio-sensor-proxy \
 wsdd saned.socket cups.socket kmsvnc auditd usbguard nftables kmsvnc-watcher.service \
 power-profiles-daemon
 # 2. Пользовательские службы и сокеты (С --global)
-arch-chroot /mnt systemctl --global enable dbus-broker gcr-ssh-agent.socket
+arch-chroot /mnt systemctl --global enable dbus-broker gcr-ssh-agent.socket ydotool
 read -p "Нажмите [Enter], чтобы продолжить..."
 arch-chroot /mnt timedatectl set-ntp true
 #
