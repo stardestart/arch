@@ -2590,11 +2590,11 @@ arch-chroot /mnt timedatectl set-ntp true
 echo -e "\033[36mСоздание скрипта, который после перезагрузки продолжит установку.\033[0m"
 echo -e '#!/bin/bash
 sleep 10
-nmcli device wifi connect "'"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f" | sed s/.psk//)"'" password "'"$(grep Passphrase= /var/lib/iwd/"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f")" | sed s/Passphrase=//)"'"
+nmcli device wifi connect "\047"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f" | sed s/.psk//)"\047" password "\047"$(grep Passphrase= /var/lib/iwd/"$(find /var/lib/iwd -type f -name "*.psk" -printf "%f")" | sed s/Passphrase=//)"\047"
 echo -e "\033[36mЗавершение установки.\033[0m"
 #
 #Счетчик.
-while [[ -z "$(swaymsg -t get_tree | grep -iE '"app_id": "firefox"|"name": ".*Mozilla Firefox"')" ]]; do
+while [[ -z "$(swaymsg -t get_tree | grep -iE \047"app_id": "firefox"|"name": ".*Mozilla Firefox"\047)" ]]; do
     echo -e "\033[31mПродолжение установки! \033[0m"
     sleep 5
 done
