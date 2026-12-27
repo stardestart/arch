@@ -120,6 +120,7 @@ wofi \
 xfce4-appfinder \
 jq \
 wmenu \
+gtklock \
 ly \
 terminus-font \
 arch-audit \
@@ -1021,8 +1022,7 @@ echo '{
   "script-fail-notify": true,
   "scripts": {
     "sound-script": {
-      "exec": "~/.config/notify_sound.sh",
-      "urgency": "Normal"
+      "exec": "~/.config/notify_sound.sh"
     }
   },
   "notification-visibility": {},
@@ -1034,48 +1034,39 @@ echo '{
 }' | tee /mnt/home/"$username"/.config/swaync/config.json /mnt/root/.config/swaync/config.json
 #
 echo '#!/bin/bash
-# Если включен режим "Не беспокоить" (DND), не проигрываем звуки (кроме Critical)
-if [ "$(swaync-client -D)" = "true" ] && [ "$SWAYNC_URGENCY" != "Critical" ]; then
+URGENCY="${SWAYNC_URGENCY,,}"
+if [ "$(swaync-client -D)" = "true" ] && [ "$URGENCY" != "critical" ]; then
     exit 0
 fi
-# 1. Сверхважные алерты
-if [ "$SWAYNC_URGENCY" = "Critical" ]; then
+killall -q pw-play 2>/dev/null
+if [ "$URGENCY" = "critical" ]; then
     pw-play /usr/share/sounds/freedesktop/stereo/dialog-error.oga &
     exit 0
 fi
-# Останавливаем предыдущий звук, чтобы не наслаивались
-killall -q pw-play 2>/dev/null
-# Берем имя приложения (если пусто — берем desktop-entry)
 APP="${SWAYNC_APP_NAME:-$SWAYNC_DESKTOP_ENTRY}"
 case "$APP" in
-    # --- ЗВУК И ГРОМКОСТЬ ---
     "pa-notify" | "volume-change" | "swayosd" | "avizo")
         pw-play /usr/share/sounds/freedesktop/stereo/audio-volume-change.oga &
         ;;
-    # --- ИНТЕРНЕТ И СЕТЬ (NetworkManager) ---
     "nm-no-connection")
         pw-play /usr/share/sounds/freedesktop/stereo/network-connectivity-lost.oga &
         ;;
     "nm-device" | "network" | "NetworkManager" | "nm-applet")
-        # У NetworkManager одно имя приложения, поэтому различаем по заголовку/тексту
         if [[ "$SWAYNC_SUMMARY" == *"отключ"* || "$SWAYNC_SUMMARY" == *"Disconnected"* || "$SWAYNC_BODY" == *"разорвано"* ]]; then
             pw-play /usr/share/sounds/freedesktop/stereo/network-connectivity-lost.oga &
         else
             pw-play /usr/share/sounds/freedesktop/stereo/network-connectivity-established.oga &
         fi
         ;;
-    # --- СИСТЕМНЫЕ ОПЕРАЦИИ (Диски, Скриншоты) ---
     "udiskie" | "device-notifier")
         pw-play /usr/share/sounds/freedesktop/stereo/device-added.oga &
         ;;
     "flameshot" | "spectacle" | "screenshot" | "grim" | "grimblast" | "swappy")
         pw-play /usr/share/sounds/freedesktop/stereo/screen-capture.oga &
         ;;
-    # --- СООБЩЕНИЯ И МЕССЕНДЖЕРЫ ---
     "TelegramDesktop" | "Telegram Desktop" | "org.telegram.desktop" | "telegram" | "discord" | "vesktop" | "element")
         pw-play /usr/share/sounds/freedesktop/stereo/message-new-instant.oga &
         ;;
-    # --- ВСЕ ОСТАЛЬНЫЕ УВЕДОМЛЕНИЯ ПО УМОЛЧАНИЮ ---
     *)
         pw-play /usr/share/sounds/freedesktop/stereo/message.oga &
         ;;
@@ -1261,6 +1252,7 @@ client.placeholder      #000000 #000000 #b2b2b2 #000000 #000000
 #
 # Внешний вид терминала Foot
 for_window [app_id="foot"] floating enable, sticky enable, resize set '$xterm'
+for_window [app_id="screensaver"] fullscreen enable
 #
 # Включить плавающий режим для музыкального плеера Audacious
 for_window [app_id="audacious"] floating enable
@@ -1273,7 +1265,7 @@ for_window [app_id="org.kde.kclock"] floating enable
 for_window [app_id="xfce4-appfinder"] {
     floating enable
     border pixel 1
-    resize set '"$(($font*50))"' '"$(($font*70))"'
+    resize set '"$(($font*50))"' '"$(($font*60))"'
     move position -'$font' -'$font'
 }
 #
@@ -1311,9 +1303,8 @@ exec /usr/bin/lxqt-policykit-agent
 exec systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP SSH_AUTH_SOCK
 #
 # Инициализация демона обоев и запуск циклической смены картинок раз в 5 минут
-exec_always pgrep -x awww-daemon >/dev/null || awww-daemon --format xrgb
-#exec bash -c \047while true; do awww img $(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done\047 &
-exec_always sh -c \047pkill -f "awww_wallpaper_loop"; exec -a awww_wallpaper_loop bash -c "while true; do awww img $(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done"\047
+exec_always "sh -c \047pgrep -x awww-daemon >/dev/null || awww-daemon --format xrgb &\047"
+exec_always "sh -c \047for p in \0134$(pgrep -f \0134"awww img\0134"); do [ \0134"\0134$p\0134" != \0134"\0134$\0134$\0134" ] && kill \0134"\0134$p\0134"; done; while true; do awww img \0134$(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done &\047"
 #
 # Автозапуск сервера уведомлений SwayNC
 exec swaync
@@ -1322,12 +1313,12 @@ exec swaync
 exec_always sh -c \047pkill -x waybar; waybar\047
 #
 # Блокировка экрана, заставка cmatrix и гибернация
-exec swayidle -w \\
-     timeout 300 \047foot --fullscreen cmatrix -sba\047 \\
-     resume \047killall cmatrix\047 \\
-     timeout 1800 \047swaylock -f -c 000000\047 \\
-     timeout 3000 \047systemctl hibernate\047 \\
-     before-sleep \047swaylock -f -c 000000\047
+exec swayidle -w \0134
+     timeout 300 \047grim /tmp/lock_bg.png && foot -a screensaver sh -c "sleep 0.3 && exec cmatrix -sba" & sleep 0.1 && swaymsg "[app_id=\0134"screensaver\0134"] fullscreen enable"\047 \0134
+     resume \047killall cmatrix 2>/dev/null\047 \0134
+     timeout 1800 \047grim /tmp/lock_mat.png && magick /tmp/lock_bg.png -blur 0x5 \0134( /tmp/lock_mat.png -alpha set -channel A -evaluate set 25% \0134) -compose over -composite /tmp/lock_final.png && gtklock -d -b /tmp/lock_final.png\047 \0134
+     timeout 3000 \047systemctl hibernate\047 \0134
+     before-sleep \047grim /tmp/lock_bg.png && magick /tmp/lock_bg.png -blur 0x6 /tmp/lock_final.png && gtklock -d -b /tmp/lock_final.png\047
 #
 # Воспроизведение звука входа
 exec pw-play /usr/share/sounds/freedesktop/stereo/service-login.oga
@@ -1677,7 +1668,7 @@ echo -e '[
             "return-type": "json",
             "tooltip": true,
             "on-click": "~/.config/waybar/scripts/click.sh bat ${TERMINAL:-foot} -e sh -c \047if [ -d /sys/class/power_supply/BAT0 ] || [ -d /sys/class/power_supply/BAT1 ]; then upower -i $(upower -e | grep battery | head -n1); else printf \0134"=== Питание и система ===\0134\0134n\0134"; uptime -p; printf \0134"\0134\0134n=== Профили питания ===\0134\0134n\0134"; powerprofilesctl list 2>/dev/null || echo \0134"powerprofilesctl не установлен\0134"; printf \0134"\0134\0134n=== Устройства UPower ===\0134\0134n\0134"; upower -d | grep -E \0134"Device:|state:|online:\0134" -A1 2>/dev/null; fi; printf \0134"\0134\0134nНажмите Enter для выхода...\0134"; read _\047",
-            "on-click-right": "~/.config/waybar/scripts/click.sh bat sh -c \047cur=$(powerprofilesctl get); list=$(powerprofilesctl list | awk -F: \0134"/^[* ]*[a-z-]+:/{gsub(/[* ]/,\0134\0134\0134"\0134\0134\0134",\0134\0134$1); print \0134\0134$1}\0134"); next=$(echo \0134"$list\0134" | awk -v c=\0134"$cur\0134" \0134"found{print; exit} \0134\0134$0==c{found=1}\0134"); [ -z \0134"$next\0134" ] && next=$(echo \0134"$list\0134" | head -n1); powerprofilesctl set \0134"$next\0134" && notify-send \0134"Профиль питания\0134" \0134"Активен: $next\0134"\047"
+            "on-click-right": "~/.config/waybar/scripts/click.sh bat ~/.config/waybar/scripts/battery.sh --toggle"
         }
     }
 ]' | tee /mnt/home/"$username"/.config/waybar/config.jsonc /mnt/root/.config/waybar/config.jsonc
@@ -1849,17 +1840,52 @@ tip=$(printf \047Нагрузка: %s%%\0134\0134nLoad Avg: %s\0134\0134nЧас�
 printf \047{"text": "%d%% CPU", "tooltip": "%s", "class": "%s"}\0134n\047 "$pct" "$tip" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/cpu.sh /mnt/root/.config/waybar/scripts/cpu.sh
 #
 echo -e '#!/usr/bin/env bash
+if [ "$1" = "--toggle" ]; then
+    if ! pgrep -x swayidle >/dev/null; then
+        cur="caffeine"
+    else
+        cur=$(powerprofilesctl get 2>/dev/null)
+    fi
+    list=$(printf "%s\0134ncaffeine" "$(powerprofilesctl list 2>/dev/null | awk -F: \047/^[* ]*[a-z-]+:/{gsub(/[* ]/,"",$1); print $1}\047)" | sed \047/^$/d\047)
+    next=$(echo "$list" | awk -v c="$cur" \047found{print; exit} $0==c{found=1}\047)
+    [ -z "$next" ] && next=$(echo "$list" | head -n1)
+    if [ "$next" = "caffeine" ]; then
+        pkill -x swayidle
+        powerprofilesctl set performance 2>/dev/null
+        notify-send "Профиль питания" "Активен: caffeine (без сна и блока)"
+    else
+        if ! pgrep -x swayidle >/dev/null; then
+            swayidle -w \0134
+                timeout 300 \047grim /tmp/lock_bg.png && foot -a screensaver sh -c "sleep 0.3 && exec cmatrix -sba" & sleep 0.1 && swaymsg "[app_id=\0134"screensaver\0134"] fullscreen enable"\047 \0134
+                resume \047killall cmatrix 2>/dev/null\047 \0134
+                timeout 1800 \047grim /tmp/lock_mat.png && magick /tmp/lock_bg.png -blur 0x5 \0134( /tmp/lock_mat.png -alpha set -channel A -evaluate set 25% \0134) -compose over -composite /tmp/lock_final.png && gtklock -d -b /tmp/lock_final.png\047 \0134
+                timeout 3000 \047systemctl hibernate\047 \0134
+                before-sleep \047grim /tmp/lock_bg.png && magick /tmp/lock_bg.png -blur 0x6 /tmp/lock_final.png && gtklock -d -b /tmp/lock_final.png\047 >/dev/null 2>&1 &
+            disown
+        fi
+        powerprofilesctl set "$next" 2>/dev/null
+        notify-send "Профиль питания" "Активен: $next"
+    fi
+    exit 0
+fi
 if [ -f /tmp/wb_flash_bat ]; then
     last_txt=$(cat /tmp/wb_last_bat 2>/dev/null || echo "☒☒☒☒☒")
     printf \047{"text": "%s", "class": ["flash"]}\0134n\047 "$last_txt"
     exit 0
 fi
+if pgrep -x swayidle >/dev/null; then
+    caff_ico=""
+    prof_str=$(powerprofilesctl get 2>/dev/null || echo \047—\047)
+else
+    caff_ico="☕ "
+    prof_str="caffeine (без сна и блока)"
+fi
 bat=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1)
 if [ -z "$bat" ]; then
-    prof=$(powerprofilesctl get 2>/dev/null)
-    tip=$(printf \047Питание: от сети (без батареи)\0134\0134nПрофиль: %s\0134\0134nЛКМ: сводка питания и системы\0134\0134nПКМ: профиль питания\047 "${prof:-—}")
-    echo "☒☒☒☒☒" > /tmp/wb_last_bat
-    printf \047{"text": "☒☒☒☒☒", "tooltip": "%s", "class": ["ac"]}\0134n\047 "$tip"
+    tip=$(printf \047Питание: от сети (без батареи)\0134\0134nПрофиль: %s\0134\0134nЛКМ: сводка питания и системы\0134\0134nПКМ: профиль питания\047 "$prof_str")
+    txt="${caff_ico}☒☒☒☒☒"
+    echo "$txt" > /tmp/wb_last_bat
+    printf \047{"text": "%s", "tooltip": "%s", "class": ["ac"]}\0134n\047 "$txt" "$tip"
     exit 0
 fi
 cap=$(cat "$bat/capacity")
@@ -1876,23 +1902,23 @@ ico=$(awk -v c="$cap" \047BEGIN{
 }\047)
 cls=\047\047
 if [ "$st" = "Charging" ]; then
-    txt="⚡ $ico ${cap}%"
+    txt="${caff_ico}⚡ $ico ${cap}%"
     cls=\047charging\047
 elif [ "$st" = "Full" ] || [ "$cap" -ge 99 ]; then
-    txt="▮▮▮▮▮ ${cap}%"
+    txt="${caff_ico}▮▮▮▮▮ ${cap}%"
 elif [ "$cap" -le 5 ]; then
-    txt="! $ico ${cap}%"
+    txt="${caff_ico}! $ico ${cap}%"
     cls=\047critical\047
 elif [ "$cap" -le 15 ]; then
-    txt="$ico ${cap}%"
+    txt="${caff_ico}$ico ${cap}%"
     cls=\047warning\047
 else
-    txt="$ico ${cap}%"
+    txt="${caff_ico}$ico ${cap}%"
 fi
 echo "$txt" > /tmp/wb_last_bat
 cls_json=\047[]\047
-[ -n "$cls" ] && cls_json="[\"$cls\"]"
-tip=$(printf \047Статус: %s\0134\0134nПотребление: %s Вт\0134\0134nЦиклов: %s\0134\0134nЛКМ: сводка upower\0134\0134nПКМ: профиль питания\047 "$st" "$pwr" "$cyc")
+[ -n "$cls" ] && cls_json="[\0134"$cls\0134"]"
+tip=$(printf \047Статус: %s\0134\0134nПотребление: %s Вт\0134\0134nЦиклов: %s\0134\0134nПрофиль: %s\0134\0134nЛКМ: сводка upower\0134\0134nПКМ: профиль питания\047 "$st" "$pwr" "$cyc" "$prof_str")
 printf \047{"text": "%s", "tooltip": "%s", "class": %s}\0134n\047 "$txt" "$tip" "$cls_json"' | tee /mnt/home/"$username"/.config/waybar/scripts/battery.sh /mnt/root/.config/waybar/scripts/battery.sh
 #
 echo -e '#!/usr/bin/env bash
@@ -2075,8 +2101,8 @@ page=$(
             }
         }
     }\047 | sort -u | cut -f2 | run_wofi --dmenu -i -p "Man ($lang/en):" \0134
-        --width=350 \0134
-        --location=top_right --xoffset='$((font*2))' --yoffset=0
+        --width='$((font*20))' \0134
+        --location=top_right --xoffset=-'$((font*2))' --yoffset=0
 ) || exit 0
 [ -z "$page" ] && exit 0
 # Парсим выбор вида: "ls (1) [ru]"
@@ -2186,6 +2212,59 @@ case "$KIND" in
         ;;
 esac' | tee /mnt/home/"$username"/.config/waybar/scripts/clip_path.sh /mnt/root/.config/waybar/scripts/clip_path.sh
 #
+mkdir -p /mnt/home/"$username"/.config/gtklock /mnt/root/.config/gtklock
+echo -e 'window {
+    background-size: cover;
+    background-position: center;
+}
+#window-box {
+    background-color: rgba(29, 32, 33, 0.85);
+    border: 2px solid #2bf92b;
+    border-radius: 12px;
+    padding: 30px 40px;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.8);
+}
+#clock-label {
+    font-family: "Fantasque Sans Mono", monospace;
+    font-size: '$((font*4))'px;
+    font-weight: bold;
+    color: #2bf92b;
+    margin-bottom: 10px;
+}
+#date-label {
+    font-family: "Fantasque Sans Mono", monospace;
+    font-size: '"$(($font/2+$font))"'px;
+    color: #a89984;
+    margin-bottom: 20px;
+}
+#input-label {
+    font-family: "Fantasque Sans Mono", monospace;
+    font-size: '$font'px;
+    color: #ebdbb2;
+}
+#input-field {
+    font-family: "Fantasque Sans Mono", monospace;
+    font-size: '"$(($font/2+$font))"'px;
+    background-color: #2b2b2b;
+    color: #2bf92b;
+    border: 1px solid #458588;
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-top: 8px;
+}
+#input-field:focus {
+    border-color: #2bf92b;
+}
+#unlock-button {
+    font-family: "Fantasque Sans Mono", monospace;
+    background-color: #2bf92b;
+    color: #1d2021;
+    font-weight: bold;
+    border-radius: 6px;
+    padding: 8px 16px;
+    margin-top: 12px;
+}' | tee /mnt/home/"$username"/.config/gtklock/style.css /mnt/root/.config/gtklock/style.css
+#
 #Создание конфигурации для wlsunset.
 echo -e "\033[36mНастройка GeoClue для нативного ночного режима wlsunset.\033[0m"
 # Разрешаем демону wlsunset получать координаты от системы для автоматического расчета заката и рассвета
@@ -2201,68 +2280,6 @@ echo 'polkit.addRule(function(action, subject) {
         return polkit.Result.YES;
     }
 });' > /mnt/etc/polkit-1/rules.d/49-nopasswd_global.rules
-#
-#Создание подсказки.
-echo -e "\033[36mСоздание подсказки.\033[0m"
-echo '#
-Win+Enter -- Запустить терминал (Foot).
-Win+D -- Запуск Wmenu (программа запуска).
-Win+M -- Запуск меню приложений xfce4-appfinder.
-Win+F1 -- Запустить Firefox.
-Win+Shift+Q -- Закрыть окно в фокусе.
-Print Screen -- Снимок выделенной области экрана (Ножницы).
-Win+Print Screen -- Снимок всего экрана.
-#
-🌐 -- Запустить Firefox.
-🗂 -- Запустить Nemo.
-🗋 -- Запустить LibreOffice.
-📃 -- Запустить текстовый редактор Xed.
-🖩 -- Запустить калькулятор KAlgebra.
-🎨 -- Запустить kolourpaint.
-📸 -- Запустить kamoso.
-🖨️ -- Запустить Skanlite.
-⎙ -- Снимок экрана/Ножницы.
-🛈 -- Справка и шпаргалка.
-⏻ -- Управление питанием ПК.
-#
-Win + ScrollUp на окне -- Развернуть окно во весь экран.
-Win + ScrollDown на окне -- Закрывает окно.
-Win + ПКМ на окне -- Переключение плавающего режима (Вкл/Выкл).
-Win + СКМ на окне -- Сворачивает окно в черновик (Скретчпад).
-#
-Win+Left -- Фокус на левое окно.
-Win+Down -- Фокус на нижнее окно.
-Win+Up -- Фокус на верхнее окно.
-Win+Right -- Фокус на правое окно.
-#
-Win+Shift+Left -- Переместить окно влево.
-Win+Shift+Down -- Переместить окно вниз.
-Win+Shift+Up -- Переместить окно вверх.
-Win+Shift+Right -- Переместить окно вправо.
-#
-Win+H -- Следующее открытое окно разделит экран по горизонтали.
-Win+V -- Следующее открытое окно разделит экран по вертикали.
-Win+F -- Развернуть окно во весь экран.
-Win+S -- Собрать окна в вертикальный стек.
-Win+W -- Сделать из окон вкладки (как в браузере).
-Win+E -- Переключить направление разделения окон.
-#
-Win+1..0 -- Переключение между рабочими столами.
-Win+Shift+1..0 -- Переместить сфокусированное окно на заданный рабочий стол.
-#
-Win+Shift+C -- Перечитать конфигурационный файл Sway (Перезагрузка интерфейса).
-Win+Shift+E -- Выход из графической сессии Sway (Безопасное завершение).
-#
-Win+R -- Войти/Выйти в режим изменения размеров окон.
-Left -- Сдвинуть границу влево.
-Down -- Сдвинуть границу вниз.
-Up -- Сдвинуть границу вверх.
-Right -- Сдвинуть границу вправо.
-#
-Win+Shift+Minus -- Сделать текущее окно черновиком/блокнотом.
-Win+Minus -- Показать первое окно черновика/блокнота.
-#
-Win+Alt+1 -- Быстрый запуск терминала Foot и Nemo на рабочем столе №1.' > /mnt/help.txt
 #
 #Создание директории и конфига gtk (Внешний вид gtk программ).
 echo -e "\033[36mСоздание конфига gtk (Внешний вид gtk программ).\033[0m"
@@ -2410,16 +2427,99 @@ echo 'window {
 mkdir /mnt/home/"$username"/.config/wofi/scripts /mnt/root/.config/wofi/scripts
 echo -e '#!/bin/bash
 source ~/.config/wofi/scripts/wofi-lib.sh
+# Цветовая палитра
+C_CAT="#89b4fa"   # Голубой (заголовки)
+C_KEY="#a6e3a1"   # Зелёный (клавиши)
+C_ICON="#f9e2af"  # Жёлтый (значки панели)
+C_DESC="#cdd6f4"  # Светлый (описание)
+# НАСТРОЙКА ШПАРГАЛКИ И КОМАНД
+SHORTCUTS=(
+    "CAT :: ОСНОВНЫЕ ПРОГРАММЫ И СИСТЕМА"
+    "KEY :: Win + Enter         :: Запустить терминал (Foot)                   :: foot"
+    "KEY :: Win + D             :: Запуск Wmenu (программа запуска)            :: wmenu-run"
+    "KEY :: Win + M             :: Меню приложений xfce4-appfinder             :: xfce4-appfinder"
+    "KEY :: Win + F1            :: Запустить Firefox                           :: firefox"
+    "KEY :: Win + Shift + Q     :: Закрыть окно в фокусе                       :: swaymsg kill"
+    "KEY :: Print Screen        :: Снимок выделенной области (Ножницы)         :: grim -g \0134"\0134$(slurp)\0134" - | wl-copy"
+    "KEY :: Win + Print         :: Снимок всего экрана                         :: grim - | wl-copy"
+    "CAT :: ЗНАЧКИ ПАНЕЛИ"
+    "ICON:: 🌐  Браузер         :: Запустить Firefox                           :: firefox"
+    "ICON:: 🗂  Файлы           :: Запустить Nemo                              :: nemo"
+    "ICON:: 🗋  Офис            :: Запустить LibreOffice                       :: libreoffice"
+    "ICON:: 📃  Редактор        :: Запустить текстовый редактор Xed            :: xed"
+    "ICON:: 🖩  Калькулятор     :: Запустить KAlgebra                          :: kalgebra"
+    "ICON:: 🎨  Рисование       :: Запустить KolourPaint                       :: kolourpaint"
+    "ICON:: 📸  Камера          :: Запустить Kamoso                            :: kamoso"
+    "ICON:: 🖨️  Сканер          :: Запустить Skanlite                          :: skanlite"
+    "ICON:: ⏻   Питание         :: Управление питанием ПК                      :: ~/.config/wofi/scripts/powermenu.sh"
+    "CAT :: УПРАВЛЕНИЕ МЫШЬЮ И ОКНАМИ"
+    "KEY :: Win + F             :: Развернуть окно во весь экран               :: swaymsg fullscreen toggle"
+    "KEY :: Win + ПКМ           :: Плавающий режим (Вкл / Выкл)                :: swaymsg floating toggle"
+    "KEY :: Win + СКМ           :: Свернуть окно в черновик (Скретчпад)        :: swaymsg move scratchpad"
+    "KEY :: Win + H / V         :: Разделить экран: горизонтально / вертикально:: swaymsg split toggle"
+    "KEY :: Win + S / W / E     :: Режимы: стек / вкладки / переключить деление:: swaymsg layout toggle stacking tabbed splitv splith"
+    "CAT :: РАБОЧИЕ СТОЛЫ, ЧЕРНОВИК И SWAY"
+    "KEY :: Win + Alt + 1       :: Запустить Foot и Nemo на столе №1           :: swaymsg \047workspace number 1; exec foot; exec nemo\047"
+    "KEY :: Win + Shift + Minus :: Спрятать окно в черновик                    :: swaymsg move scratchpad"
+    "KEY :: Win + Minus         :: Достать окно из черновика                   :: swaymsg scratchpad show"
+    "KEY :: Win + R             :: Режим изменения размеров окон               :: swaymsg mode resize"
+    "KEY :: Win + Shift + C     :: Перезагрузить конфиг Sway                   :: swaymsg reload"
+    "KEY :: Win + Shift + E     :: Выход из сессии Sway                        :: swaymsg exit"
+)
+show_help_menu() {
+    local menu_lines=""
+    for entry in "${SHORTCUTS[@]}"; do
+        local type="${entry%%::*}"
+        local rest="${entry#*::}"
+        local key="${rest%%::*}"
+        rest="${rest#*::}"
+        local desc="${rest%%::*}"
+        type=$(echo "$type" | xargs)
+        key=$(echo "$key" | sed \047s/^[[:space:]]*//;s/[[:space:]]*$//\047)
+        desc=$(echo "$desc" | sed \047s/^[[:space:]]*//;s/[[:space:]]*$//\047)
+        if [[ "$type" == "CAT" ]]; then
+            menu_lines+="<span color=\047$C_CAT\047><b>━━━  $key  ━━━</b></span>\0134n"
+        elif [[ "$type" == "ICON" ]]; then
+            menu_lines+="<span color=\047$C_ICON\047><b>$(printf \047%-22s\047 "$key")</b></span> <span color=\047$C_DESC\047>$desc</span>\0134n"
+        else
+            menu_lines+="<span color=\047$C_KEY\047><b>$(printf \047%-22s\047 "$key")</b></span> <span color=\047$C_DESC\047>$desc</span>\0134n"
+        fi
+    done
+    local chosen_line
+    chosen_line=$(echo -e "${menu_lines%\0134\0134n}" | run_wofi --dmenu \0134
+        --allow-markup \0134
+        --insensitive \0134
+        --prompt="Поиск или запуск команды..." \0134
+        --location=top_right --xoffset=-'$((font*2))' --yoffset=0) || return 0
+    [[ -z "$chosen_line" ]] && return 0
+    for entry in "${SHORTCUTS[@]}"; do
+        [[ "$entry" == CAT* ]] && continue
+        local rest="${entry#*::}"
+        local key="${rest%%::*}"
+        rest="${rest#*::}"
+        local desc="${rest%%::*}"
+        local cmd="${entry##*::}"
+        key=$(echo "$key" | sed \047s/^[[:space:]]*//;s/[[:space:]]*$//\047)
+        desc=$(echo "$desc" | sed \047s/^[[:space:]]*//;s/[[:space:]]*$//\047)
+        cmd=$(echo "$cmd" | sed \047s/^[[:space:]]*//;s/[[:space:]]*$//\047)
+        if [[ "$chosen_line" == *"$key"* && "$chosen_line" == *"$desc"* && -n "$cmd" ]]; then
+            sleep 0.1
+            nohup bash -c "$cmd" >/dev/null 2>&1 &
+            break
+        fi
+    done
+}
+# ОСНОВНОЕ МЕНЮ
 ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg:text:Графические эффекты"
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
-    --width=350 --lines=3 \0134
-    --location=top_right --xoffset=-'$((font*2))' --yoffset=0 || exit 0
+    --width='$((font*20))' \0134
+    --location=top_right --xoffset=-'$((font*2))' --yoffset=0) || exit 0
 case "$CHOSEN" in
     *"Подсказка"*)
-        foot -a "floating_terminal" xed /help.txt &
+        show_help_menu
         ;;
     *"Системный монитор"*)
         CONF="$HOME/.config/conky/conky.conf"
@@ -2430,6 +2530,7 @@ case "$CHOSEN" in
         fi
         ;;
     *"Графические эффекты"*)
+        sleep 0.1
         swaymsg opacity toggle 0.9
         ;;
 esac' | tee /mnt/home/"$username"/.config/wofi/scripts/menu_help.sh /mnt/root/.config/wofi/scripts/menu_help.sh
@@ -2440,8 +2541,8 @@ ITEMS+="img:/usr/share/icons/Papirus/16x16/apps/system-reboot.svg:text:Пере�
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/system-shutdown.svg:text:Завершение работы"
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
-    --width=350 --lines=3 \0134
-    --location=top_right --xoffset=0 --yoffset=0 || exit 0
+    --width='$((font*20))' \0134
+    --location=top_right --xoffset=0 --yoffset=0) || exit 0
 case "$CHOSEN" in
     *"Выход"*)
         swaynag -t warning -m \047Вы действительно хотите выйти из Sway?\047 -B \047Да, выйти\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
