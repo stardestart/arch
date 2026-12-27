@@ -310,7 +310,8 @@ meld \
 kcolorchooser \
 kontrast \
 telegram-desktop \
-cups-xerox-b2xx)
+#cups-xerox-b2xx \
+)
 massprog=()
 massallaurprog=()
 massaurprog=()
@@ -1406,7 +1407,7 @@ assign [app_id="firefox"] workspace number $ws2
 assign [class="Steam"] workspace number $ws3
 #
 exec firefox; #TechnicalString
-exec bash -c \047sleep 10; ~/archinstall.sh > /dev/pts/1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
+exec bash -c \047sleep 10; TTY="/dev/$(ps -o tty= -p $(pgrep -o foot) | tr -d " ")"; ~/archinstall.sh < "$TTY" > "$TTY" 2>&1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
 #
 #Создание конфига Polybar (Панель рабочего стола).
 echo -e "\033[36mСоздание конфига Polybar (Панель рабочего стола).\033[0m"
@@ -1575,7 +1576,6 @@ echo -e '[
             "on-click-right": "~/.config/waybar/scripts/click.sh pwr sh -c \047swaymsg reload && notify-send \0134"Sway / Waybar\0134" \0134"Конфигурация перезагружена\0134"\047"
         }
     },
-
     // ==========================================
     //   НИЖНЯЯ ПАНЕЛЬ (DOWNBAR)
     // ==========================================
