@@ -1304,8 +1304,7 @@ exec /usr/bin/lxqt-policykit-agent
 exec systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP SSH_AUTH_SOCK
 #
 # Инициализация демона обоев и запуск циклической смены картинок раз в 5 минут
-exec_always "sh -c \047pgrep -x awww-daemon >/dev/null || awww-daemon --format xrgb &\047"
-exec_always "sh -c \047for p in \0134$(pgrep -f \0134"awww img\0134"); do [ \0134"\0134$p\0134" != \0134"\0134$\0134$\0134" ] && kill \0134"\0134$p\0134"; done; while true; do awww img \0134$(find /usr/share/backgrounds/ -type f | shuf -n 1) --transition-type random; sleep 300; done &\047"
+exec_always sh -c \047[ -f /tmp/wall_cycle.pid ] && kill $(cat /tmp/wall_cycle.pid) 2>/dev/null; echo $$ > /tmp/wall_cycle.pid; pgrep -x awww-daemon >/dev/null || (awww-daemon --format xrgb & sleep 1); while :; do IMG=$(find /usr/share/backgrounds/ -type f | shuf -n 1); [ -n "$IMG" ] && awww img "$IMG" --transition-type random; sleep 300; done\047
 #
 # Автозапуск сервера уведомлений SwayNC
 exec swaync
@@ -1352,23 +1351,10 @@ exec calindac
 exec wlsunset -T 4500 -t 3500 -g 1
 exec telegram-desktop -startintray
 #
-# Автозапуск fastfetch и обновления.
 # Автозапуск fastfetch и обновления
-#TechnicalSymbol exec bash -c \047
-#TechnicalSymbol     until pgrep -f "foot_ws1_2" >/dev/null; do sleep 0.5; done
-#TechnicalSymbol     sleep 1
-#TechnicalSymbol     TTY1="/dev/$(ps -o tty= -p $(pgrep -P $(pgrep -of "foot_ws1_1")) | tr -d " ")"
-#TechnicalSymbol     TTY2="/dev/$(ps -o tty= -p $(pgrep -P $(pgrep -of "foot_ws1_2")) | tr -d " ")"
-#TechnicalSymbol     fastfetch > "$TTY1"
-#TechnicalSymbol     {
-#TechnicalSymbol         sudo rm -f /var/lib/pacman/db.lck
-#TechnicalSymbol         sudo pacman -Suy --noconfirm
-#TechnicalSymbol         yay -Suy --noconfirm
-#TechnicalSymbol         sudo pacman -Sc --noconfirm
-#TechnicalSymbol         yay -Sc --noconfirm
-#TechnicalSymbol         sudo pacman -Rsn $(pacman -Qdtq) --noconfirm
-#TechnicalSymbol     } > "$TTY2" 2>&1
-#TechnicalSymbol \047
+exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID"); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" | tr -d " ")"; fastfetch > "$TTY" 2>&1\047
+#
+exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID"); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" | tr -d " ")"; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
 #
 ########### Горячие клавиши запуска программ ###########
 #
@@ -1453,7 +1439,90 @@ nemo &
 wait_window "[Nn]emo"
 # 3. Запускаем foot_tiled (встанет справа, 50% ширины)
 foot -a foot_ws1_1 &
-wait_window "foot_ws1_1"' | tee /mnt/home/"$username"/.config/sway/layout_ws1.sh /mnt/root/.config/sway/layout_ws1.sh
+wait_window "foot_ws1_1"' | tee /mnt/home/"$username"/.config/sway/scripts/layout_ws1.sh /mnt/root/.config/sway/scripts/layout_ws1.sh
+#
+#Создание конфига авто-обновления.
+echo -e "\033[36mСоздание конфига авто-обновления.\033[0m"
+echo -e '#!/bin/bash
+LOG="/tmp/yay_update.log"
+# 1. Ждем интернет
+for i in {1..15}; do ping -c1 -W1 archlinux.org &>/dev/null && break; sleep 1; done
+# 2. Функция пересборки yay (если отвалился из-за новой libalpm)
+rebuild_yay() {
+    echo -e "\0134033[1;33m>>> Обнаружена поломка yay (вероятно, обновился pacman/libalpm). Пересобираю yay...\0134033[0m"
+    sudo pacman -Syu --noconfirm --needed git base-devel
+    rm -rf /tmp/yay-bin
+    git clone https://archlinux.org /tmp/yay-bin && \0134
+    (cd /tmp/yay-bin && makepkg -si --noconfirm) && \0134
+    rm -rf /tmp/yay-bin
+}
+# Проверяем, жив ли yay перед стартом
+if ! yay --version &>/dev/null; then
+    rebuild_yay
+fi
+# 3. Функция штатного обновления с записью лога
+run_update() {
+    LC_ALL=C yay -Syu --noconfirm 2>&1 | tee "$LOG"
+    return "${PIPESTATUS[0]}"
+}
+# 4. Запуск обновления + лечение зависшего db.lck и библиотек yay
+run_update
+STATUS=$?
+if [ "$STATUS" -ne 0 ]; then
+    # Если упало из-за зависшего лока (и сам процесс pacman/yay не запущен)
+    if [ -f /var/lib/pacman/db.lck ] && ! pgrep -x "pacman|yay" >/dev/null; then
+        echo -e "\0134033[1;33m>>> Удаляю зависший db.lck и повторяю...\0134033[0m"
+        sudo rm -f /var/lib/pacman/db.lck
+        run_update
+        STATUS=$?
+    fi
+    # Если упало из-за поломки библиотек yay прямо в процессе
+    if grep -q "error while loading shared libraries: libalpm" "$LOG"; then
+        rebuild_yay
+        run_update
+        STATUS=$?
+    fi
+fi
+# 5. Перехват конфликтов пакетов и интерактивное «лечение» (Enter / Esc)
+if [ "$STATUS" -ne 0 ]; then
+    echo -e "\0134n\0134033[1;31m[!] ОБНОВЛЕНИЕ ПРЕРВАНО:\0134033[0m"
+    grep -E "conflict|breaks dependency|exists in filesystem|error:" "$LOG"
+    # Пытаемся вытащить имя виновного пакета
+    BAD_PKG=$(grep -oP "(?<=breaks dependency \047required by |are in conflict \0134().*?(?=\0134)|\047)" "$LOG" | head -n1 | awk \047{print $1}\047)
+    [ -z "$BAD_PKG" ] && BAD_PKG=$(grep -oP "^:: \0134K\0134S+(?= and \0134S+ are in conflict)" "$LOG" | head -n1)
+    notify-send -u critical "Конфликт обновления Arch" "Требуется подтверждение в терминале!"
+    if [ -n "$BAD_PKG" ]; then
+        CMD="sudo pacman -Rdd $BAD_PKG && yay -Syu --noconfirm"
+        foot -e bash -c "
+            echo -e \047\0134033[1;31mОбнаружен конфликтующий пакет:\0134033[0m $BAD_PKG\047;
+            echo -e \047\0134033[1;33mКоманда лечения:\0134033[0m $CMD\0134n\047;
+            echo -e \047Нажмите \0134033[1;32m[Enter]\0134033[0m для лечения или \0134033[1;31m[Esc]\0134033[0m для отмены...\047;
+            read -rsn1 key;
+            if [[ -z \0134"\0134$key\0134" ]]; then
+                echo -e \047\0134nВыполняю...\047;
+                $CMD;
+                echo -e \047\0134nГотово! Нажмите любую клавишу для закрытия...\047;
+                read -rsn1;
+            fi
+        "
+    else
+        foot -e bash -c "
+            echo -e \047\0134033[1;33mНе удалось автоматически определить пакет.\0134033[0m\0134n\047;
+            echo -e \047Нажмите \0134033[1;32m[Enter]\0134033[0m для запуска ручного yay -Syu или \0134033[1;31m[Esc]\0134033[0m для отмены...\047;
+            read -rsn1 key;
+            if [[ -z \0134"\0134$key\0134" ]]; then
+                yay -Syu;
+                echo -e \047\0134nГотово! Нажмите любую клавишу для закрытия...\047;
+                read -rsn1;
+            fi
+        "
+    fi
+else
+    # 6. Штатная очистка при полном успехе
+    yay -Sc --noconfirm
+    pacman -Qdtq | sudo xargs -r pacman -Rsn --noconfirm
+    echo -e "\0134n\0134033[1;32m✔ Система и AUR успешно обновлены!\0134033[0m"
+fi' | tee /mnt/home/"$username"/.config/sway/scripts/autostart_update.sh /mnt/root/.config/sway/scripts/autostart_update.sh
 #
 #Создание конфига Polybar (Панель рабочего стола).
 echo -e "\033[36mСоздание конфига Polybar (Панель рабочего стола).\033[0m"
@@ -3002,8 +3071,9 @@ esac' > /mnt/etc/NetworkManager/dispatcher.d/09-timezone
 #
 # Делаем системные скрипты и меню Wofi исполняемыми.
 echo -e "\033[36mВыдача прав на исполнение для системных скриптов и меню...\033[0m"
-chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh /mnt/home/"$username"/.config/sway/layout_ws1.sh /mnt/root/.config/sway/layout_ws1.sh
+chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh
 chmod +x /mnt/home/"$username"/.config/waybar/scripts/* /mnt/root/.config/waybar/scripts/*
+chmod +x /mnt/home/"$username"/.config/sway/scripts/* /mnt/root/.config/sway/scripts/*
 chmod +x /mnt/home/"$username"/.config/wofi/scripts/* /mnt/root/.config/wofi/scripts/*
 #
 #Удаленное включение компьютера с помощью Wake-on-LAN (WOL).
