@@ -1443,8 +1443,8 @@ swaymsg "workspace number $1; layout splith"
 #swaymsg "[con_mark=ws1_nemo] resize set height 60 ppt"
 # 7. Делим нижний блок по горизонтали (splith) и запускаем второй foot
 #swaymsg "[con_mark=ws1_foot1] focus; splith"
-3foot -a foot_ws1_2 &
-wait_window "foot_ws1_2"
+#foot -a foot_ws1_2 &
+#wait_window "foot_ws1_2"
 # 8. Убираем временные метки и возвращаем фокус на редактор
 #swaymsg "unmark ws1_xed; unmark ws1_nemo; unmark ws1_foot1"
 #swaymsg \047[app_id="[Xx]ed"] focus; [class="[Xx]ed"] focus\047
@@ -1452,8 +1452,8 @@ wait_window "foot_ws1_2"
 nemo &
 wait_window "[Nn]emo"
 # 3. Запускаем foot_tiled (встанет справа, 50% ширины)
-foot -a foot_tiled &
-wait_window "foot_tiled"' | tee /mnt/home/"$username"/.config/sway/layout_ws1.sh /mnt/root/.config/sway/layout_ws1.sh
+foot -a foot_ws1_1 &
+wait_window "foot_ws1_1"' | tee /mnt/home/"$username"/.config/sway/layout_ws1.sh /mnt/root/.config/sway/layout_ws1.sh
 #
 #Создание конфига Polybar (Панель рабочего стола).
 echo -e "\033[36mСоздание конфига Polybar (Панель рабочего стола).\033[0m"
