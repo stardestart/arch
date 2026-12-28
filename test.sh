@@ -1412,7 +1412,7 @@ exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep 
 #
 #Создание конфига рабочего стола №1.
 echo -e "\033[36mСоздание конфига рабочего стола №1.\033[0m"
-echo '#!/bin/bash
+echo -e '#!/bin/bash
 # Функция ожидания появления окна по его app_id или class
 wait_window() {
     local pattern="$1"
