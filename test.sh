@@ -1359,10 +1359,10 @@ exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep 
 ########### Горячие клавиши запуска программ ###########
 #
 # Восстановление раскладки рабочего стола №1
-bindsym $mod+mod1+1 exec ~/.config/sway/layout_ws1.sh $ws1
+bindsym $mod+mod1+1 exec ~/.config/sway/scripts/layout_ws1.sh $ws1
 #
 # Автоматический запуск при старте системы
-exec ~/.config/sway/layout_ws1.sh $ws1
+exec ~/.config/sway/scripts/layout_ws1.sh $ws1
 #
 # Используйте mod+enter, чтобы запустить нативный терминал Foot.
 bindsym $mod+Return exec foot
