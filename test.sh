@@ -1452,7 +1452,7 @@ rebuild_yay() {
     echo -e "\0134033[1;33m>>> Обнаружена поломка yay (вероятно, обновился pacman/libalpm). Пересобираю yay...\0134033[0m"
     sudo pacman -Syu --noconfirm --needed git base-devel
     rm -rf /tmp/yay-bin
-    git clone https://archlinux.org /tmp/yay-bin && \0134
+    git clone https://aur.archlinux.org/yay.git /tmp/yay-bin && \0134
     (cd /tmp/yay-bin && makepkg -si --noconfirm) && \0134
     rm -rf /tmp/yay-bin
 }
