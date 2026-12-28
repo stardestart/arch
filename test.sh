@@ -1352,9 +1352,9 @@ exec wlsunset -T 4500 -t 3500 -g 1
 exec telegram-desktop -startintray
 #
 # Автозапуск fastfetch и обновления
-exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID"); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" | tr -d " ")"; fastfetch > "$TTY" 2>&1\047
+exec bash -c \047while true; do FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1\047
 #
-exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID"); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" | tr -d " ")"; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
+exec bash -c \047while true; do FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
 #
 ########### Горячие клавиши запуска программ ###########
 #
