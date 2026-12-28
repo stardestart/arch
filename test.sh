@@ -1252,7 +1252,7 @@ client.placeholder      #000000 #000000 #b2b2b2 #000000 #000000
 # ПРАВИЛА ПОВЕДЕНИЯ ОКНОН
 #
 # Внешний вид терминала Foot
-for_window [app_id="foot"] floating enable, sticky enable, resize set '$xterm'
+for_window [app_id="^foot$"] floating enable, sticky enable, resize set '$xterm'
 for_window [app_id="screensaver"] fullscreen enable
 #
 # Включить плавающий режим для музыкального плеера Audacious
@@ -1353,28 +1353,30 @@ exec wlsunset -T 4500 -t 3500 -g 1
 exec telegram-desktop -startintray
 #
 # Автозапуск fastfetch и обновления.
-#TechnicalSymbol exec bash -c \047sleep 10; \\
-#TechnicalSymbol while [[ 1 -gt "$(ls -m /dev/pts | awk -F ", " \047\\\047\047{print $(NF-1)}\047\\\047\047)" ]]; \\
-#TechnicalSymbol do \\
-#TechnicalSymbol sleep 5; \\
-#TechnicalSymbol done; \\
-#TechnicalSymbol sleep 5; \\
-#TechnicalSymbol pts="$(ls -m /dev/pts | awk -F ", " \047\\\047\047{print $(NF-2)}\047\\\047\047)"; \\
-#TechnicalSymbol fastfetch > /dev/pts/$pts; \\
-#TechnicalSymbol pts="$(ls -m /dev/pts | awk -F ", " \047\\\047\047{print $(NF-1)}\047\\\047\047)"; \\
-#TechnicalSymbol sudo rm /var/lib/pacman/db.lck > /dev/pts/$pts; \\
-#TechnicalSymbol sudo pacman -Suy --noconfirm > /dev/pts/$pts; \\
-#TechnicalSymbol yay -Suy --noconfirm > /dev/pts/$pts; \\
-#TechnicalSymbol sudo pacman -Sc --noconfirm > /dev/pts/$pts; \\
-#TechnicalSymbol yay -Sc --noconfirm > /dev/pts/$pts; \\
-#TechnicalSymbol sudo pacman -Rsn $(pacman -Qdtq) --noconfirm > /dev/pts/$pts\047
+# Автозапуск fastfetch и обновления
+#TechnicalSymbol exec bash -c \047
+#TechnicalSymbol     until pgrep -f "foot_ws1_2" >/dev/null; do sleep 0.5; done
+#TechnicalSymbol     sleep 1
+#TechnicalSymbol     TTY1="/dev/$(ps -o tty= -p $(pgrep -P $(pgrep -of "foot_ws1_1")) | tr -d " ")"
+#TechnicalSymbol     TTY2="/dev/$(ps -o tty= -p $(pgrep -P $(pgrep -of "foot_ws1_2")) | tr -d " ")"
+#TechnicalSymbol     fastfetch > "$TTY1"
+#TechnicalSymbol     {
+#TechnicalSymbol         sudo rm -f /var/lib/pacman/db.lck
+#TechnicalSymbol         sudo pacman -Suy --noconfirm
+#TechnicalSymbol         yay -Suy --noconfirm
+#TechnicalSymbol         sudo pacman -Sc --noconfirm
+#TechnicalSymbol         yay -Sc --noconfirm
+#TechnicalSymbol         sudo pacman -Rsn $(pacman -Qdtq) --noconfirm
+#TechnicalSymbol     } > "$TTY2" 2>&1
+#TechnicalSymbol \047
 #
 ########### Горячие клавиши запуска программ ###########
 #
-# Восстановление рабочего стола №1
-bindsym $mod+mod1+1 workspace number $ws1; exec "foot -a foot_tiled & sleep 0.3 && nemo"
-# Автоматический запуск при старте системы на 1-м рабочем столе
-exec swaymsg \047workspace number $ws1; exec "foot -a foot_tiled & sleep 0.3 && nemo"\047
+# Восстановление раскладки рабочего стола №1
+bindsym $mod+mod1+1 exec ~/.config/sway/layout_ws1.sh $ws1
+#
+# Автоматический запуск при старте системы
+exec ~/.config/sway/layout_ws1.sh $ws1
 #
 # Используйте mod+enter, чтобы запустить нативный терминал Foot.
 bindsym $mod+Return exec foot
@@ -1406,7 +1408,52 @@ assign [app_id="firefox"] workspace number $ws2
 assign [class="Steam"] workspace number $ws3
 #
 exec firefox; #TechnicalString
-exec bash -c \047sleep 10; PID=$(pgrep -of "foot_tiled"); TTY="/dev/$(ps -o tty= -p $PID | tr -d " ")"; ~/archinstall.sh < "$TTY" > "$TTY" 2>&1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
+exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID"); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" | tr -d " ")"; ~/archinstall.sh < "$TTY" > "$TTY" 2>&1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
+#
+#Создание конфига рабочего стола №1.
+echo -e "\033[36mСоздание конфига рабочего стола №1.\033[0m"
+echo '#!/bin/bash
+# Функция ожидания появления окна по его app_id или class
+wait_window() {
+    local pattern="$1"
+    for _ in {1..50}; do
+        if swaymsg -t get_tree | grep -qE "\0134"(app_id|class)\0134": \0134"$pattern\0134""; then
+            return 0
+        fi
+        sleep 0.1
+    done
+}
+# 1. Переключаемся на 1-й воркспейс и задаём горизонтальное разделение
+swaymsg "workspace number $1; layout splith"
+# 2. Запускаем Xed
+#xed &
+#wait_window "[Xx]ed"
+#swaymsg \047[app_id="[Xx]ed"] mark ws1_xed; [class="[Xx]ed"] mark ws1_xed\047
+# 3. Запускаем Nemo
+#nemo &
+#wait_window "[Nn]emo"
+#swaymsg \047[app_id="[Nn]emo"] mark ws1_nemo; [class="[Nn]emo"] mark ws1_nemo\047
+# 4. Делим правую половину (Nemo) по вертикали (splitv)
+#swaymsg "[con_mark=ws1_nemo] focus; splitv"
+# 5. Запускаем первый foot
+#foot -a foot_ws1_1 &
+#wait_window "foot_ws1_1"
+#swaymsg \047[app_id="foot_ws1_1"] mark ws1_foot1\047
+# 6. Задаём Nemo высоту 60%
+#swaymsg "[con_mark=ws1_nemo] resize set height 60 ppt"
+# 7. Делим нижний блок по горизонтали (splith) и запускаем второй foot
+#swaymsg "[con_mark=ws1_foot1] focus; splith"
+3foot -a foot_ws1_2 &
+wait_window "foot_ws1_2"
+# 8. Убираем временные метки и возвращаем фокус на редактор
+#swaymsg "unmark ws1_xed; unmark ws1_nemo; unmark ws1_foot1"
+#swaymsg \047[app_id="[Xx]ed"] focus; [class="[Xx]ed"] focus\047
+# 2. Запускаем Nemo (встанет слева, 50% ширины) и ждём его появления
+nemo &
+wait_window "[Nn]emo"
+# 3. Запускаем foot_tiled (встанет справа, 50% ширины)
+foot -a foot_tiled &
+wait_window "foot_tiled"' | tee /mnt/home/"$username"/.config/sway/layout_ws1.sh /mnt/root/.config/sway/layout_ws1.sh
 #
 #Создание конфига Polybar (Панель рабочего стола).
 echo -e "\033[36mСоздание конфига Polybar (Панель рабочего стола).\033[0m"
@@ -2101,7 +2148,7 @@ page=$(
         }
     }\047 | sort -u | cut -f2 | run_wofi --dmenu -i -p "Man ($lang/en):" \0134
         --width='$((font*20))' \0134
-        --location=top_right --xoffset=-'$((font*2))' --yoffset=0
+        --location=top_right --xoffset=-'$((font*2))' --yoffset=0 --lines=20
 ) || exit 0
 [ -z "$page" ] && exit 0
 # Парсим выбор вида: "ls (1) [ru]"
@@ -2489,7 +2536,7 @@ show_help_menu() {
         --allow-markup \0134
         --insensitive \0134
         --prompt="Поиск или запуск команды..." \0134
-        --location=top_right --xoffset=-'$((font*2))' --yoffset=0) || return 0
+        --location=top_right --xoffset=-'$((font*2))' --yoffset=0 --lines=20) || return 0
     [[ -z "$chosen_line" ]] && return 0
     for entry in "${SHORTCUTS[@]}"; do
         [[ "$entry" == CAT* ]] && continue
@@ -2515,7 +2562,7 @@ ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
     --width='$((font*20))' \0134
-    --location=top_right --xoffset=-'$((font*2))' --yoffset=0) || exit 0
+    --location=top_right --xoffset=-'$((font*2))' --yoffset=0 --lines=3) || exit 0
 case "$CHOSEN" in
     *"Подсказка"*)
         show_help_menu
@@ -2541,7 +2588,7 @@ ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/system-shutdown.svg:text:З
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
     --width='$((font*20))' \0134
-    --location=top_right --xoffset=0 --yoffset=0) || exit 0
+    --location=top_right --xoffset=0 --yoffset=0 --lines=3) || exit 0
 case "$CHOSEN" in
     *"Выход"*)
         swaynag -t warning -m \047Вы действительно хотите выйти из Sway?\047 -B \047Да, выйти\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
@@ -2955,7 +3002,7 @@ esac' > /mnt/etc/NetworkManager/dispatcher.d/09-timezone
 #
 # Делаем системные скрипты и меню Wofi исполняемыми.
 echo -e "\033[36mВыдача прав на исполнение для системных скриптов и меню...\033[0m"
-chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh
+chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh /mnt/home/"$username"/.config/sway/layout_ws1.sh /mnt/root/.config/sway/layout_ws1.sh
 chmod +x /mnt/home/"$username"/.config/waybar/scripts/* /mnt/root/.config/waybar/scripts/*
 chmod +x /mnt/home/"$username"/.config/wofi/scripts/* /mnt/root/.config/wofi/scripts/*
 #
