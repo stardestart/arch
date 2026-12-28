@@ -1397,7 +1397,7 @@ exec firefox; #TechnicalString
 exec bash -c \047sleep 5; FOOT_PID=$(pgrep -of "foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID"); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" | tr -d " ")"; ~/archinstall.sh < "$TTY" > "$TTY" 2>&1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
 #
 #Создание конфига рабочего стола №1.
-mkdir /mnt/home/"$username"/.config/sway/scripts /mnt/root/.config/sway/scripts
+mkdir -p /mnt/home/"$username"/.config/sway/scripts /mnt/root/.config/sway/scripts
 echo -e "\033[36mСоздание конфига рабочего стола №1.\033[0m"
 echo -e '#!/bin/bash
 # Функция ожидания появления окна по его app_id или class
