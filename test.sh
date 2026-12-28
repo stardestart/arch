@@ -1371,11 +1371,10 @@ exec telegram-desktop -startintray
 #
 ########### Горячие клавиши запуска программ ###########
 #
-# Восстановление рабочего стола №1.
-bindsym $mod+mod1+1 workspace number $ws1; exec foot; exec nemo
-#
-# Автоматический запуск при старте системы на 1-м рабочем столе.
-exec swaymsg "workspace number $ws1; exec foot; exec nemo"
+# Восстановление рабочего стола №1
+bindsym $mod+mod1+1 workspace number $ws1; exec "foot -a foot_tiled & sleep 0.3 && nemo"
+# Автоматический запуск при старте системы на 1-м рабочем столе
+exec swaymsg \047workspace number $ws1; exec "foot -a foot_tiled & sleep 0.3 && nemo"\047
 #
 # Используйте mod+enter, чтобы запустить нативный терминал Foot.
 bindsym $mod+Return exec foot
@@ -1407,7 +1406,7 @@ assign [app_id="firefox"] workspace number $ws2
 assign [class="Steam"] workspace number $ws3
 #
 exec firefox; #TechnicalString
-exec bash -c \047sleep 10; TTY="/dev/$(ps -o tty= -p $(pgrep -o foot) | tr -d " ")"; ~/archinstall.sh < "$TTY" > "$TTY" 2>&1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
+exec bash -c \047sleep 10; PID=$(pgrep -of "foot_tiled"); TTY="/dev/$(ps -o tty= -p $PID | tr -d " ")"; ~/archinstall.sh < "$TTY" > "$TTY" 2>&1\047 #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
 #
 #Создание конфига Polybar (Панель рабочего стола).
 echo -e "\033[36mСоздание конфига Polybar (Панель рабочего стола).\033[0m"
