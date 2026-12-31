@@ -2804,7 +2804,7 @@ SHORTCUTS=(
     "KEY :: Win + H / V         :: Разделить экран: горизонтально / вертикально:: swaymsg split toggle"
     "KEY :: Win + S / W / E     :: Режимы: стек / вкладки / переключить деление:: swaymsg layout toggle stacking tabbed splitv splith"
     "CAT :: РАБОЧИЕ СТОЛЫ, ЧЕРНОВИК И SWAY"
-    "KEY :: Win + Alt + 1       :: Восстановление раскладки рабочего стола №1  :: ~/.config/sway/scripts/layout_ws1.sh
+    "KEY :: Win + Alt + 1       :: Восстановление раскладки рабочего стола №1  :: ~/.config/sway/scripts/layout_ws1.sh"
     "KEY :: Win + Shift + Minus :: Спрятать окно в черновик                    :: swaymsg move scratchpad"
     "KEY :: Win + Minus         :: Достать окно из черновика                   :: swaymsg scratchpad show"
     "KEY :: Win + R             :: Режим изменения размеров окон               :: swaymsg mode resize"
@@ -2857,7 +2857,7 @@ show_help_menu() {
 # ОСНОВНОЕ МЕНЮ
 ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\0134n"
-ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg:text:Графические эффекты"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg:text:Прозрачность окон"
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
     --width='$((font*20))' \0134
