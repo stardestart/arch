@@ -1245,6 +1245,7 @@ for_window [app_id="audacious"] floating enable
 # Включить плавающий режим для календаря и часов KDE
 for_window [app_id="org.kde.calindori"] floating enable
 for_window [app_id="org.kde.kclock"] floating enable
+for_window [app_id="swappy"] floating enable
 #
 # Правила окна для xfce4-appfinder
 for_window [app_id="xfce4-appfinder"] {
@@ -3181,6 +3182,7 @@ gsettings set org.gnome.desktop.interface font-name \047Fantasque Sans Mono, '"$
 gsettings set org.gnome.desktop.interface document-font-name \047Fantasque Sans Mono Bold Italic '"$font"'\047
 gsettings set org.gnome.desktop.interface monospace-font-name \047Fantasque Sans Mono '"$font"'\047
 gsettings set org.gnome.desktop.wm.preferences titlebar-font \047Fantasque Sans Mono Bold '"$font"'\047
+gsettings set org.gnome.desktop.wm.preferences button-layout \047:\047
 gsettings set org.gnome.libgnomekbd.indicator font-size '"$font"'
 gsettings set org.gnome.meld custom-font \047monospace, '"$font"'\047
 gsettings set org.cinnamon.desktop.default-applications.terminal exec \047foot\047
