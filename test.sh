@@ -1088,7 +1088,8 @@ style=block
 [colors-dark]
 background=2b2b2b
 foreground=2bf92b
-cursor=2b2b2b f92b2b' | tee /mnt/home/"$username"/.config/foot/foot.ini /mnt/root/.config/foot/foot.ini
+cursor=2b2b2b f92b2b
+alpha=0.8' | tee /mnt/home/"$username"/.config/foot/foot.ini /mnt/root/.config/foot/foot.ini
 #
 #Создание директории и конфига sway (Тайловый оконный менеджер).
 mkdir /mnt/home/"$username"/.config/waybar/scripts /mnt/root/.config/waybar/scripts
@@ -1108,7 +1109,7 @@ input "type:keyboard" {
 set $mod Mod4
 #
 # Закрыть окно в фокусе.
-bindsym $mod+Shift+q kill
+bindsym --to-code $mod+Shift+q kill
 #
 # Изменить фокус на другое окно
 bindsym $mod+Left focus left
@@ -1123,18 +1124,18 @@ bindsym $mod+Shift+Up move up
 bindsym $mod+Shift+Right move right
 #
 # Следующее открытое окно разделит экран по горизонтали.
-bindsym $mod+h split h
+bindsym --to-code $mod+h split h
 #
 # Следующее открытое окно разделит экран по вертикали.
-bindsym $mod+v split v
+bindsym --to-code $mod+v split v
 #
 # Развернуть окно во весь экран. Легко запомнить по первой букве Fullscreen.
-bindsym $mod+f fullscreen toggle
+bindsym --to-code $mod+f fullscreen toggle
 #
 # Делаем из окон вкладки.
-bindsym $mod+s layout stacking
-bindsym $mod+w layout tabbed
-bindsym $mod+e layout toggle split
+bindsym --to-code $mod+s layout stacking
+bindsym --to-code $mod+w layout tabbed
+bindsym --to-code $mod+e layout toggle split
 #
 # Настройка кнопок мыши
 bindsym button5 kill
@@ -1179,15 +1180,15 @@ bindsym $mod+Shift+9 move container to workspace number $ws9
 bindsym $mod+Shift+0 move container to workspace number $ws10
 #
 # Перечитать файл конфигурации (Обновление интерфейса на лету).
-bindsym $mod+Shift+c reload
+bindsym --to-code $mod+Shift+c reload
 #
 # Выход из Sway.
-bindsym $mod+Shift+e exec swaynag -t warning \\
+bindsym --to-code $mod+Shift+e exec swaynag -t warning \\
   -m \047Вы действительно хотите выйти из Sway? Это завершит вашу графическую сессию.\047 \\
   -B \047Да, выйти из Sway\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
 #
 # Войти в режим изменения размеров окон.
-bindsym $mod+r mode "resize"
+bindsym --to-code $mod+r mode "resize"
 #
 # Изменить размер окна.
 mode "resize" {
@@ -1198,40 +1199,23 @@ mode "resize" {
         # Выйти из режима изменения размеров окон.
         bindsym Return mode "default"
         bindsym Escape mode "default"
-        bindsym $mod+r mode "default"
+        bindsym --to-code $mod+r mode "default"
 }
 #
 ########### Внешний вид ###########
-#TechnicalSymbolV # Скругление углов (SwayFX)
-#TechnicalSymbolV corner_radius '$font'
-#TechnicalSymbolV smart_corner_radius on
-#TechnicalSymbolV for_window [app_id="waybar"] corner_radius 0
 #
-#TechnicalSymbolV # Затемнение неактивных окон (SwayFX)
-#TechnicalSymbolV for_window [all] dim 0.35
-#
-#TechnicalSymbolV # Эффекты теней (SwayFX)
-#TechnicalSymbolV shadows on
-#TechnicalSymbolV shadows_on_csd off
-#TechnicalSymbolV shadow_blur_radius 15
-#TechnicalSymbolV shadow_color #000000A0
-#
-#TechnicalSymbolV # Прозрачность окон
-#TechnicalSymbolV for_window [app_id="foot"] opacity 0.80
-#TechnicalSymbolV for_window [app_id="wofi"] opacity 0.90
-#TechnicalSymbolV for_window [app_id="wmenu"] opacity 0.90
-#TechnicalSymbolV for_window [app_id="vlc"] opacity 1.0
-#
-# Принудительная 100% непрозрачность для медиа и полноэкранного режима
-#TechnicalSymbolV for_window [app_id="vlc"] opacity 1.0
-#TechnicalSymbolV for_window [fullscreen] opacity 1.0
-#
-#TechnicalSymbolV # 5. Размытие заднего плана (SwayFX)
-#TechnicalSymbolV blur on
-#TechnicalSymbolV blur_xray off
-#TechnicalSymbolV blur_passes 5
-#TechnicalSymbolV blur_radius 5
-#TechnicalSymbolV for_window [app_id="vlc"] blur off
+# Запуск наблюдателя для применения сохраненной прозрачности при старте и для новых окон
+exec_always ~/.config/sway/scripts/wheel_opacity.sh daemon
+mode "opacity_mode" {
+    bindsym --whole-window button4 exec ~/.config/sway/scripts/wheel_opacity.sh up
+    bindsym --whole-window button5 exec ~/.config/sway/scripts/wheel_opacity.sh down
+    bindsym 0 exec ~/.config/sway/scripts/wheel_opacity.sh reset
+    bindsym --whole-window button2 exec ~/.config/sway/scripts/wheel_opacity.sh reset
+    bindsym Escape [con_mark="_opacity_target"] unmark _opacity_target, border normal, mode "default"
+    bindsym Return [con_mark="_opacity_target"] unmark _opacity_target, border normal, mode "default"
+    bindsym --whole-window button1 [con_mark="_opacity_target"] unmark _opacity_target, border normal, mode "default"
+}
+bindsym --to-code $mod+t exec ~/.config/sway/scripts/wheel_opacity.sh
 #
 # Шрифт для заголовков окон
 font pango:Fantasque Sans Mono Bold '$font'
@@ -1270,6 +1254,9 @@ for_window [app_id="xfce4-appfinder"] {
     move position -'$font' -'$font'
 }
 #
+for_window [app_id="^org\.gnome\..*"] border normal
+for_window [app_id="swappy"] border normal
+#
 ########### НАТИВНАЯ НАСТРОЙКА ТАЧПАДА ###########
 input "type:touchpad" {
     tap enabled                  # Включение клика по касанию (Option "Tapping" "on")
@@ -1293,6 +1280,8 @@ bindsym XF86Mail exec thunderbird
 #
 # Скриншот (Создание снимка через grim/slurp + звук затвора камеры)
 bindsym Print exec grim -g "$(slurp)" - | swappy -f - && canberra-gtk-play -i screen-capture
+#
+bindsym --to-code $mod+i exec ~/.config/sway/scripts/window_info.sh
 #
 ########### Автозапуск программ ###########
 #
@@ -1352,9 +1341,9 @@ exec wlsunset -T 4500 -t 3500 -g 1
 exec telegram-desktop -startintray
 #
 # Автозапуск fastfetch и обновления
-exec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1\047
+#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1\047
 #
-exec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
+#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
 #
 ########### Горячие клавиши запуска программ ###########
 #
@@ -1368,7 +1357,7 @@ exec ~/.config/sway/scripts/layout_ws1.sh $ws1
 bindsym $mod+Return exec foot
 #
 # Запуск меню программ Wmenu.
-bindsym $mod+d exec wmenu-run -i -f "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" -N 2b2b2b -n 2bf92b -M 2b2b2b -m 2bf92b -S f92b2b -s 2b2bf9
+bindsym --to-code $mod+d exec wmenu-run -i -f "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" -N 2b2b2b -n 2bf92b -M 2b2b2b -m 2bf92b -S f92b2b -s 2b2bf9
 #
 # Используйте mod+f1, чтобы запустить браузер Firefox.
 bindsym $mod+F1 exec firefox
@@ -1383,7 +1372,7 @@ bindsym $mod+minus scratchpad show
 bindsym $mod+Print exec grim - | swappy -f - && canberra-gtk-play -i screen-capture
 #
 # Запуск меню приложений xfce4-appfinder.
-bindsym $mod+m exec pkill -x xfce4-appfinder || xfce4-appfinder --disable-server
+bindsym --to-code $mod+m exec pkill -x xfce4-appfinder || xfce4-appfinder --disable-server
 #
 ########### Распределение окон по рабочим столам ###########
 #
@@ -1442,8 +1431,8 @@ wait_window "[Nn]emo"
 foot -a foot_ws1_1 &
 wait_window "foot_ws1_1"' | tee /mnt/home/"$username"/.config/sway/scripts/layout_ws1.sh /mnt/root/.config/sway/scripts/layout_ws1.sh
 #
-#Создание конфига авто-обновления.
-echo -e "\033[36mСоздание конфига авто-обновления.\033[0m"
+#Создание скрипта авто-обновления.
+echo -e "\033[36mСоздание скрипта авто-обновления.\033[0m"
 echo -e '#!/bin/bash
 LOG="/tmp/yay_update.log"
 # 1. Ждем интернет
@@ -1524,6 +1513,244 @@ else
     pacman -Qdtq | sudo xargs -r pacman -Rsn --noconfirm
     echo -e "\0134n\0134033[1;32m✔ Система и AUR успешно обновлены!\0134033[0m"
 fi' | tee /mnt/home/"$username"/.config/sway/scripts/autostart_update.sh /mnt/root/.config/sway/scripts/autostart_update.sh
+#
+#Создание скрипта меняющего прозрачность окон.
+echo -e "\033[36mСоздание скрипта меняющего прозрачность окон.\033[0m"
+echo -e '#!/usr/bin/env bash
+DIR="$HOME/.config/sway/scripts"
+mkdir -p "$DIR"
+DB_FILE="$DIR/opacity_rules.db"
+ACTIVE_FILE="$DIR/opacity_active"
+LOCK_SELECT="$DIR/opacity_select.lock"
+LOCK_WHEEL="$DIR/opacity_wheel.lock"
+DAEMON_PID_FILE="$DIR/daemon.pid"
+touch "$DB_FILE"
+pct_to_float() {
+    LC_ALL=C awk "BEGIN {printf \0134"%.2f\0134", $1 / 100}"
+}
+sanitize_db() {
+    [ ! -f "$DB_FILE" ] && return
+    awk \047
+        /^[0-9]+[[:space:]]+[^[:space:]].*$/ {
+            pct = $1 + 0
+            line = $0
+            sub(/^[0-9]+[[:space:]]+/, "", line)
+            sub(/[[:space:]]+$/, "", line)
+            if (pct >= 10 && pct <= 99 && line != "" && line != "unknown") {
+                if (!(line in seen)) {
+                    order[++n] = line
+                    seen[line] = 1
+                }
+                rules[line] = pct
+            }
+        }
+        END {
+            for (i = 1; i <= n; i++) {
+                app = order[i]
+                print rules[app] " " app
+            }
+        }
+    \047 "$DB_FILE" > "${DB_FILE}.clean.$$" && mv "${DB_FILE}.clean.$$" "$DB_FILE"
+}
+get_saved_pct() {
+    local target_app="$1"
+    awk -v app="$target_app" \047
+        /^[0-9]+[[:space:]]+.+/ {
+            pct = $1
+            sub(/^[0-9]+[[:space:]]+/, "", $0)
+            if ($0 == app) val = pct
+        }
+        END { if (val != "") print val }
+    \047 "$DB_FILE"
+}
+change_opacity() {
+    exec 8>"$LOCK_WHEEL"
+    flock 8
+    [ ! -f "$ACTIVE_FILE" ] && exit 0
+    read -r CON_ID PCT APP_NAME < "$ACTIVE_FILE"
+    if ! [[ "$CON_ID" =~ ^[0-9]+$ ]] || ! [[ "$PCT" =~ ^[0-9]+$ ]] || [ -z "$APP_NAME" ]; then
+        exit 0
+    fi
+    case "$1" in
+        up)    PCT=$((PCT + 1)) ;;
+        down)  PCT=$((PCT - 1)) ;;
+        reset) PCT=100 ;;
+    esac
+    [ "$PCT" -gt 100 ] && PCT=100
+    [ "$PCT" -lt 10 ] && PCT=10
+    echo "$CON_ID $PCT $APP_NAME" > "${ACTIVE_FILE}.$$"
+    mv "${ACTIVE_FILE}.$$" "$ACTIVE_FILE"
+    awk -v app="$APP_NAME" \047
+        /^[0-9]+[[:space:]]+[^[:space:]].*$/ {
+            pct = $1 + 0
+            line = $0
+            sub(/^[0-9]+[[:space:]]+/, "", line)
+            sub(/[[:space:]]+$/, "", line)
+            if (pct >= 10 && pct <= 99 && line != "" && line != "unknown" && line != app) {
+                print pct " " line
+            }
+        }
+    \047 "$DB_FILE" > "${DB_FILE}.$$"
+    if [ "$PCT" -ne 100 ] && [ "$APP_NAME" != "unknown" ]; then
+        echo "$PCT $APP_NAME" >> "${DB_FILE}.$$"
+    fi
+    mv "${DB_FILE}.$$" "$DB_FILE"
+    OPACITY=$(pct_to_float "$PCT")
+    if [ "$APP_NAME" != "unknown" ]; then
+        SAFE_APP=$(printf \047%s\047 "$APP_NAME" | sed \047s/[.[\0134*^$()+?{|]/\0134\0134&/g\047)
+        if [ -n "$SAFE_APP" ]; then
+            swaymsg -q "[app_id=\0134"^${SAFE_APP}$\0134"] opacity set $OPACITY" 2>/dev/null
+            swaymsg -q "[class=\0134"^${SAFE_APP}$\0134"] opacity set $OPACITY" 2>/dev/null
+        fi
+    fi
+    swaymsg -q "[con_id=$CON_ID] opacity set $OPACITY"
+    notify-send -a "Sway" -t 1500 \0134
+        -h string:synchronous:sway_opacity \0134
+        -h string:x-canonical-private-synchronous:sway_opacity \0134
+        -h int:value:"$PCT" \0134
+        "Прозрачность ($APP_NAME): ${PCT}%"
+}
+run_daemon() {
+    if [ -f "$DAEMON_PID_FILE" ]; then
+        OLD_PID=$(cat "$DAEMON_PID_FILE")
+        [ -n "$OLD_PID" ] && kill "$OLD_PID" 2>/dev/null
+    fi
+    echo $$ > "$DAEMON_PID_FILE"
+    sanitize_db
+    sleep 0.5
+    while read -r pct app; do
+        if ! [[ "$pct" =~ ^[0-9]+$ ]] || [ -z "$app" ] || [ "$app" = "unknown" ]; then
+            continue
+        fi
+        op=$(pct_to_float "$pct")
+        SAFE_APP=$(printf \047%s\047 "$app" | sed \047s/[.[\0134*^$()+?{|]/\0134\0134&/g\047)
+        [ -z "$SAFE_APP" ] && continue
+        swaymsg -q "[app_id=\0134"^${SAFE_APP}$\0134"] opacity set $op" 2>/dev/null
+        swaymsg -q "[class=\0134"^${SAFE_APP}$\0134"] opacity set $op" 2>/dev/null
+    done < "$DB_FILE"
+    swaymsg -t subscribe -m \047["window"]\047 | jq --unbuffered -r \047
+        select(.change == "new") | 
+        "\0134(.container.id) \0134(.container.app_id // .container.window_properties.class // "unknown")"
+    \047 | while read -r con_id app_name; do
+        [ -z "$app_name" ] || [ "$app_name" = "unknown" ] && continue
+        saved_pct=$(get_saved_pct "$app_name")
+
+        if [[ "$saved_pct" =~ ^[0-9]+$ ]]; then
+            op=$(pct_to_float "$saved_pct")
+            swaymsg -q "[con_id=$con_id] opacity set $op"
+        fi
+    done
+}
+case "$1" in
+    up|down|reset)
+        change_opacity "$1"
+        exit 0
+        ;;
+    daemon)
+        run_daemon
+        exit 0
+        ;;
+    clean)
+        sanitize_db
+        exit 0
+        ;;
+esac
+exec 9>"$LOCK_SELECT"
+if ! flock -n 9; then
+    exit 0
+fi
+sanitize_db
+swaymsg -q \047[con_mark="_opacity_target"] unmark _opacity_target, border normal\047
+WINDOWS=$(swaymsg -t get_tree | jq -r \047
+    .. | select(.pid? and .visible?) | 
+    "\0134(.rect.x),\0134(.rect.y) \0134(.rect.width)x\0134(.rect.height) \0134(.id) \0134(.app_id // .window_properties.class // "unknown")"
+\047)
+SELECTED=$(echo "$WINDOWS" | awk \047{print $1, $2}\047 | slurp -r -b \047#00000088\047 -c \047#ff5555ff\047 -w 3)
+[ -z "$SELECTED" ] && exit 0
+MATCH=$(echo "$WINDOWS" | grep -F "$SELECTED" | head -n1)
+CON_ID=$(echo "$MATCH" | awk \047{print $3}\047)
+APP_NAME=$(echo "$MATCH" | cut -d\047 \047 -f4-)
+[ -z "$CON_ID" ] && exit 0
+[ -z "$APP_NAME" ] && APP_NAME="unknown"
+CUR_PCT=$(get_saved_pct "$APP_NAME")
+[ -z "$CUR_PCT" ] && CUR_PCT=100
+echo "$CON_ID $CUR_PCT $APP_NAME" > "${ACTIVE_FILE}.$$"
+mv "${ACTIVE_FILE}.$$" "$ACTIVE_FILE"
+swaymsg -q "[con_id=$CON_ID] mark --add _opacity_target, border pixel 4"
+swaymsg -q mode "opacity_mode"
+notify-send -a "Sway" -t 2000 \0134
+    -h string:synchronous:sway_opacity \0134
+    -h string:x-canonical-private-synchronous:sway_opacity \0134
+    -h int:value:"$CUR_PCT" \0134
+    "Прозрачность ($APP_NAME): ${CUR_PCT}%" "Крутите колесо мыши (ЛКМ / Esc — выход)"' | tee /mnt/home/"$username"/.config/sway/scripts/wheel_opacity.sh /mnt/root/.config/sway/scripts/wheel_opacity.sh
+#
+#Создание скрипта выводящего информацию об окне.
+echo -e "\033[36mСоздание скрипта выводящего информацию об окне.\033[0m"
+echo -e '#!/usr/bin/env bash
+LOCK_FILE="$HOME/.config/sway/scripts/win_info.lock"
+exec 9>"$LOCK_FILE"
+if ! flock -n 9; then
+    exit 0
+fi
+# 1. Выбор окна через slurp с темным фоном и яркой рамкой
+TREE=$(swaymsg -t get_tree)
+RECT=$(echo "$TREE" | jq -r \047
+    .. | select(.pid? and .visible?) | 
+    "\0134(.rect.x),\0134(.rect.y) \0134(.rect.width)x\0134(.rect.height)"
+\047 | slurp -r -b \047#00000088\047 -c \047#00e5ffff\047 -w 3)
+[ -z "$RECT" ] && exit 0
+# 2. Извлечение данных об окне
+WIN_JSON=$(echo "$TREE" | jq -c --arg rect "$RECT" \047
+    .. | select(.pid? and .visible? and "\0134(.rect.x),\0134(.rect.y) \0134(.rect.width)x\0134(.rect.height)" == $rect)
+\047 | head -n1)
+[ -z "$WIN_JSON" ] && exit 0
+CON_ID=$(echo "$WIN_JSON" | jq -r \047.id\047)
+PID=$(echo "$WIN_JSON" | jq -r \047.pid\047)
+NAME=$(echo "$WIN_JSON" | jq -r \047.name // "—"\047)
+APP_ID=$(echo "$WIN_JSON" | jq -r \047.app_id // empty\047)
+X_CLASS=$(echo "$WIN_JSON" | jq -r \047.window_properties.class // empty\047)
+X_INST=$(echo "$WIN_JSON" | jq -r \047.window_properties.instance // empty\047)
+TYPE=$([ -n "$APP_ID" ] && echo "Wayland (нативный)" || echo "XWayland")
+ID_LABEL=${APP_ID:-$X_CLASS}
+FLOATING=$(echo "$WIN_JSON" | jq -r \047if .type == "floating_con" then "да" else "нет" end\047)
+FOCUSED=$(echo "$WIN_JSON" | jq -r \047if .focused then "да" else "нет" end\047)
+OPACITY=$(echo "$WIN_JSON" | jq -r \047((.opacity // 1) * 100 | round)\047)
+MARKS=$(echo "$WIN_JSON" | jq -r \047.marks | if length > 0 then join(", ") else "нет" end\047)
+# 3. Информация о процессе и содержимом окна
+EXE_PATH=$(readlink -f "/proc/$PID/exe" 2>/dev/null || echo "недоступно")
+CMDLINE=$(tr \047\01340\047 \047 \047 < "/proc/$PID/cmdline" 2>/dev/null | sed \047s/ $//\047)
+CHILDREN=$(pgrep -P "$PID" -a 2>/dev/null | awk \047{$1=""; sub(/^ /, ""); print "  └─ " $0}\047)
+# 4. Карточка вывода
+INFO=$(cat <<EOF
+════════════════════════════════════════════════════════
+  ИНФОРМАЦИЯ ОБ ОКНЕ (Sway Inspector)
+════════════════════════════════════════════════════════
+  Заголовок:      $NAME
+  Приложение:     ${ID_LABEL:-unknown}${X_INST:+ ($X_INST)}
+  Протокол:       $TYPE
+  Container ID:   $CON_ID
+  Геометрия:      $RECT
+  Плавающее:      $FLOATING  |  В фокусе: $FOCUSED
+  Прозрачность:   ${OPACITY}%  |  Метки: $MARKS
+────────────────────────────────────────────────────────
+  ПРОЦЕСС И СОДЕРЖИМОЕ ОКНА
+────────────────────────────────────────────────────────
+  PID:            $PID
+  Бинарник:       $EXE_PATH
+  Команда:        ${CMDLINE:-—}
+${CHILDREN:+  Внутри окна:\0134n$CHILDREN}
+════════════════════════════════════════════════════════
+  (Отчёт скопирован в буфер обмена)
+EOF
+)
+# Снимаем блокировку перед запуском фонового wl-copy и терминала
+exec 9>&-
+command -v wl-copy >/dev/null && printf \047%b\0134n\047 "$INFO" | wl-copy
+# Обычный запуск foot, закрытие строго по Enter
+foot --title="Window Inspector" -e bash -c "
+    printf \047%b\0134n\0134n\047 $(printf \047%q\047 "$INFO")
+    read -r -p \047  Нажмите Enter для закрытия...\047
+"' | tee /mnt/home/"$username"/.config/sway/scripts/window_info.sh /mnt/root/.config/sway/scripts/window_info.sh
 #
 #Создание конфига Polybar (Панель рабочего стола).
 echo -e "\033[36mСоздание конфига Polybar (Панель рабочего стола).\033[0m"
@@ -2138,7 +2365,6 @@ awk -v fl="$fl" \047
         else cls_json = "[]"
         tip = sprintf("Занято: %.2f / %.2f GiB (%d%%)\0134\0134nДоступно: %.2f GiB\0134\0134nSwap: %.2f / %.2f GiB\0134\0134nЛКМ: htop (сортировка по ОЗУ)\0134\0134nПКМ: топ-10 процессов по ОЗУ",
                       u/1048576, t/1048576, pct, a/1048576, su/1048576, st/1048576)
-
         printf "{\0134"text\0134": \0134"💾 %.1f/%.1f GiB\0134", \0134"tooltip\0134": \0134"%s\0134", \0134"class\0134": %s}\0134n",
                u/1048576, t/1048576, tip, cls_json
     }
@@ -2559,23 +2785,25 @@ SHORTCUTS=(
     "KEY :: Print Screen        :: Снимок выделенной области (Ножницы)         :: grim -g \0134"\0134$(slurp)\0134" - | wl-copy"
     "KEY :: Win + Print         :: Снимок всего экрана                         :: grim - | wl-copy"
     "CAT :: ЗНАЧКИ ПАНЕЛИ"
-    "ICON:: 🌐  Браузер         :: Запустить Firefox                           :: firefox"
-    "ICON:: 🗂  Файлы           :: Запустить Nemo                              :: nemo"
-    "ICON:: 🗋  Офис            :: Запустить LibreOffice                       :: libreoffice"
-    "ICON:: 📃  Редактор        :: Запустить текстовый редактор Xed            :: xed"
-    "ICON:: 🖩  Калькулятор     :: Запустить KAlgebra                          :: kalgebra"
-    "ICON:: 🎨  Рисование       :: Запустить KolourPaint                       :: kolourpaint"
-    "ICON:: 📸  Камера          :: Запустить Kamoso                            :: kamoso"
-    "ICON:: 🖨️  Сканер          :: Запустить Skanlite                          :: skanlite"
-    "ICON:: ⏻   Питание         :: Управление питанием ПК                      :: ~/.config/wofi/scripts/powermenu.sh"
+    "ICON:: 🌐 Браузер         :: Запустить Firefox                           :: firefox"
+    "ICON:: 🗂 Файлы         :: Запустить Nemo                              :: nemo"
+    "ICON:: 🗋  Офис             :: Запустить LibreOffice                       :: libreoffice"
+    "ICON:: 📃 Редактор        :: Запустить текстовый редактор Xed            :: xed"
+    "ICON:: 🖩  Калькулятор      :: Запустить KAlgebra                          :: kalgebra"
+    "ICON:: 🎨 Рисование       :: Запустить KolourPaint                       :: kolourpaint"
+    "ICON:: 📸 Камера          :: Запустить Kamoso                            :: kamoso"
+    "ICON:: 🖨️ Сканер          :: Запустить Skanlite                          :: skanlite"
+    "ICON:: ⏻ Питание          :: Управление питанием ПК                      :: ~/.config/wofi/scripts/powermenu.sh"
     "CAT :: УПРАВЛЕНИЕ МЫШЬЮ И ОКНАМИ"
+    "KEY :: Win + T             :: Прозрачность окна (Колесико мыши)           :: bash -c \047sleep 0.2 && ~/.config/sway/scripts/wheel_opacity.sh\047"
+    "KEY :: Win + I             :: Информация о процессе и содержимом окна     :: bash -c \047sleep 0.2 && ~/.config/sway/scripts/window_info.sh\047"
     "KEY :: Win + F             :: Развернуть окно во весь экран               :: swaymsg fullscreen toggle"
     "KEY :: Win + ПКМ           :: Плавающий режим (Вкл / Выкл)                :: swaymsg floating toggle"
     "KEY :: Win + СКМ           :: Свернуть окно в черновик (Скретчпад)        :: swaymsg move scratchpad"
     "KEY :: Win + H / V         :: Разделить экран: горизонтально / вертикально:: swaymsg split toggle"
     "KEY :: Win + S / W / E     :: Режимы: стек / вкладки / переключить деление:: swaymsg layout toggle stacking tabbed splitv splith"
     "CAT :: РАБОЧИЕ СТОЛЫ, ЧЕРНОВИК И SWAY"
-    "KEY :: Win + Alt + 1       :: Запустить Foot и Nemo на столе №1           :: swaymsg \047workspace number 1; exec foot; exec nemo\047"
+    "KEY :: Win + Alt + 1       :: Восстановление раскладки рабочего стола №1  :: ~/.config/sway/scripts/layout_ws1.sh
     "KEY :: Win + Shift + Minus :: Спрятать окно в черновик                    :: swaymsg move scratchpad"
     "KEY :: Win + Minus         :: Достать окно из черновика                   :: swaymsg scratchpad show"
     "KEY :: Win + R             :: Режим изменения размеров окон               :: swaymsg mode resize"
@@ -2645,9 +2873,8 @@ case "$CHOSEN" in
             sed -i -E \047s/^([[:space:]]*)own_window_hints/\01341--own_window_hints/\047 "$CONF"
         fi
         ;;
-    *"Графические эффекты"*)
-        sleep 0.1
-        swaymsg opacity toggle 0.9
+    *"Прозрачность окон"*)
+        (sleep 0.15 && ~/.config/sway/scripts/wheel_opacity.sh) &
         ;;
 esac' | tee /mnt/home/"$username"/.config/wofi/scripts/menu_help.sh /mnt/root/.config/wofi/scripts/menu_help.sh
 echo -e '#!/bin/bash
