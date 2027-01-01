@@ -2314,17 +2314,15 @@ lang="${loc%%_*}"
 lang="${lang%%.*}"
 [ -z "$lang" ] && lang="en"
 term="${TERMINAL:-foot}"
-# Проверка базовых пакетов
-if ! pacman -Q man-db man-pages >/dev/null 2>&1; then
-    "$term" -e sh -c "printf \047Пакеты man-db / man-pages не установлены.\0134nЗапускаю установку...\0134n\0134n\047; sudo pacman -S man-db man-pages; printf \047\0134nНажмите Enter для выхода...\047; read _"
-    exit 0
+
+pkgs="man-db man-pages"
+if [ "$lang" != "en" ] && pacman -Si "man-pages-$lang" >/dev/null 2>&1; then
+    pkgs="$pkgs man-pages-$lang"
 fi
-if [ "$lang" != "en" ]; then
-    pkg="man-pages-$lang"
-    if ! pacman -Q "$pkg" >/dev/null 2>&1; then
-        "$term" -e sh -c "printf \047Локаль: %s. Пакет %s не установлен.\0134nЗапускаю установку...\0134n\0134n\047 \047$loc\047 \047$pkg\047; sudo pacman -S \047$pkg\047; printf \047\0134nНажмите Enter для выхода...\047; read _"
-        exit 0
-    fi
+
+if ! pacman -Q $pkgs >/dev/null 2>&1; then
+    "$term" -e sh -c "printf \047Отсутствуют пакеты справки (%s).\0134nЗапускаю установку...\0134n\0134n\047 \047$pkgs\047; sudo pacman -S --noconfirm --needed $pkgs; printf \047\0134nНажмите Enter для выхода...\047; read _"
+    exit 0
 fi
 # Собираем список установленных команд и сортируем: сначала локальные, затем английские
 page=$(
@@ -2585,7 +2583,7 @@ print_status() {
     fi
     local class_json
     class_json=$(IFS=,; echo "[${classes[*]}]")
-    printf \047{"text": "%s %s°", "class": %s, "tooltip": "Угол экрана: %s°\0134\0134n%s\0134\0134n%s\0134\0134nЛКМ: повернуть на +90° (по кругу)\0134\0134nПКМ: блок автоповорота"}\0134n\047 \0134
+    printf \047{"text": "%s %s°", "class": %s, "tooltip": "Угол экрана: %s°\0134\0134n%s\0134\0134n%s\0134\0134nЛКМ: повернуть на +90° \0134\0134nПКМ: блок автоповорота"}\0134n\047 \0134
         "$icon" "$cur" "$class_json" "$cur" "$lock_status" "$sensor_status"
 }
 # Фоновый слушатель акселерометра
@@ -3064,7 +3062,7 @@ run_wofi() {
 #
 #Создание пользовательских директорий.
 echo -e "\033[36mСоздание пользовательских директорий.\033[0m"
-mkdir -p /mnt/home/"$username"/Documents/{Downloads,Public,Desktop,Music,Pictures,Templates,Videos} /mnt/root/Documents/{Downloads,Public,Desktop,Music,Pictures,Templates,Videos}
+mkdir -p /mnt/home/"$username"/Documents/{Desktop,Downloads,Music,Pictures,Projects,Public,Templates,Videos} /mnt/root/Documents/{Desktop,Downloads,Music,Pictures,Projects,Public,Templates,Videos}
 #
 #Создание конфига samba (Стандартный набор программ взаимодействия Windows для Linux и Unix).
 mkdir -p /mnt/home/"$username"/Documents/Public/
@@ -3457,15 +3455,15 @@ echo '-w /etc/group -p wa
 #
 #Создание конфига xdg-user-dirs (Пользовательские директории).
 echo -e "\033[36mСоздание конфига xdg-user-dirs (Пользовательские директории).\033[0m"
-echo 'XDG_DOCUMENTS_DIR="$HOME/Documents"
+echo 'XDG_DESKTOP_DIR="$HOME/Documents/Desktop"
+XDG_DOCUMENTS_DIR="$HOME/Documents"
 XDG_DOWNLOAD_DIR="$HOME/Documents/Downloads"
-XDG_PUBLICSHARE_DIR="$HOME/Documents/Public"
-XDG_DESKTOP_DIR="$HOME/Documents/Desktop"
 XDG_MUSIC_DIR="$HOME/Documents/Music"
 XDG_PICTURES_DIR="$HOME/Documents/Pictures"
+XDG_PROJECTS_DIR="$HOME/Documents/Projects"
+XDG_PUBLICSHARE_DIR="$HOME/Documents/Public"
 XDG_TEMPLATES_DIR="$HOME/Documents/Templates"
 XDG_VIDEOS_DIR="$HOME/Documents/Videos"' | tee /mnt/home/"$username"/.config/user-dirs.dirs /mnt/root/.config/user-dirs.dirs
-#
 #
 #Передача прав созданному пользователю.
 echo -e "\033[36mПередача прав созданному пользователю.\033[0m"
