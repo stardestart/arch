@@ -1094,56 +1094,10 @@ alpha=0.8' | tee /mnt/home/"$username"/.config/foot/foot.ini /mnt/root/.config/f
 #Создание директории и конфига sway (Тайловый оконный менеджер).
 mkdir /mnt/home/"$username"/.config/waybar/scripts /mnt/root/.config/waybar/scripts
 echo -e "\033[36mСоздание конфига sway (Тайловый оконный менеджер).\033[0m"
-echo -e '########### Основные настройки ###########
-#
-# Включаем NumLock по умолчанию
-input * xkb_numlock enabled
-#
-# Настройка клавиатуры внутри сессии Sway (ENG/RUS, Alt+Shift, Ctrl+Alt+Backspace)
-input "type:keyboard" {
-    xkb_layout us,ru
-    xkb_options grp:alt_shift_toggle,terminate:ctrl_alt_bksp
-}
-#
-# Назначаем клавишу MOD, Mod4 - это клавиша WIN.
+echo -e '# ==============================================================================
+# 1. ПЕРЕМЕННЫЕ И БАЗОВЫЕ НАСТРОЙКИ
+# ==============================================================================
 set $mod Mod4
-#
-# Закрыть окно в фокусе.
-bindsym --to-code $mod+Shift+q kill
-#
-# Изменить фокус на другое окно
-bindsym $mod+Left focus left
-bindsym $mod+Down focus down
-bindsym $mod+Up focus up
-bindsym $mod+Right focus right
-#
-# Переместить окно.
-bindsym $mod+Shift+Left move left
-bindsym $mod+Shift+Down move down
-bindsym $mod+Shift+Up move up
-bindsym $mod+Shift+Right move right
-#
-# Следующее открытое окно разделит экран по горизонтали.
-bindsym --to-code $mod+h split h
-#
-# Следующее открытое окно разделит экран по вертикали.
-bindsym --to-code $mod+v split v
-#
-# Развернуть окно во весь экран. Легко запомнить по первой букве Fullscreen.
-bindsym --to-code $mod+f fullscreen toggle
-#
-# Делаем из окон вкладки.
-bindsym --to-code $mod+s layout stacking
-bindsym --to-code $mod+w layout tabbed
-bindsym --to-code $mod+e layout toggle split
-#
-# Настройка кнопок мыши
-bindsym button5 kill
-bindsym button4 fullscreen toggle
-bindsym button3 floating toggle
-bindsym button2 move scratchpad
-#
-# Определяем имена для рабочих областей по умолчанию.
 set $ws1 "1"
 set $ws2 "2"
 set $ws3 "3"
@@ -1154,57 +1108,39 @@ set $ws7 "7"
 set $ws8 "8"
 set $ws9 "9"
 set $ws10 "10"
-#
-# Переключение между рабочими столами.
-bindsym $mod+1 workspace number $ws1
-bindsym $mod+2 workspace number $ws2
-bindsym $mod+3 workspace number $ws3
-bindsym $mod+4 workspace number $ws4
-bindsym $mod+5 workspace number $ws5
-bindsym $mod+6 workspace number $ws6
-bindsym $mod+7 workspace number $ws7
-bindsym $mod+8 workspace number $ws8
-bindsym $mod+9 workspace number $ws9
-bindsym $mod+0 workspace number $ws10
-#
-# Переместить сфокусированное окно на заданный рабочий стол.
-bindsym $mod+Shift+1 move container to workspace number $ws1
-bindsym $mod+Shift+2 move container to workspace number $ws2
-bindsym $mod+Shift+3 move container to workspace number $ws3
-bindsym $mod+Shift+4 move container to workspace number $ws4
-bindsym $mod+Shift+5 move container to workspace number $ws5
-bindsym $mod+Shift+6 move container to workspace number $ws6
-bindsym $mod+Shift+7 move container to workspace number $ws7
-bindsym $mod+Shift+8 move container to workspace number $ws8
-bindsym $mod+Shift+9 move container to workspace number $ws9
-bindsym $mod+Shift+0 move container to workspace number $ws10
-#
-# Перечитать файл конфигурации (Обновление интерфейса на лету).
-bindsym --to-code $mod+Shift+c reload
-#
-# Выход из Sway.
-bindsym --to-code $mod+Shift+e exec swaynag -t warning \\
-  -m \047Вы действительно хотите выйти из Sway? Это завершит вашу графическую сессию.\047 \\
-  -B \047Да, выйти из Sway\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
-#
-# Войти в режим изменения размеров окон.
-bindsym --to-code $mod+r mode "resize"
-#
-# Изменить размер окна.
-mode "resize" {
-        bindsym Left resize shrink width 10 px or 5 ppt
-        bindsym Down resize grow height 10 px or 5 ppt
-        bindsym Up resize shrink height 10 px or 5 ppt
-        bindsym Right resize grow width 10 px or 5 ppt
-        # Выйти из режима изменения размеров окон.
-        bindsym Return mode "default"
-        bindsym Escape mode "default"
-        bindsym --to-code $mod+r mode "default"
+# Подключение внешних конфигов (поворот экрана и др.)
+include ~/.config/sway/rotation.conf
+# ==============================================================================
+# 2. УСТРОЙСТВА ВВОДА (КЛАВИАТУРА И ТАЧПАД)
+# ==============================================================================
+# Включаем NumLock по умолчанию
+input * xkb_numlock enabled
+# Раскладка клавиатуры (ENG/RUS по Alt+Shift, сброс иксов/сессии Ctrl+Alt+Backspace)
+input "type:keyboard" {
+    xkb_layout us,ru
+    xkb_options grp:alt_shift_toggle,terminate:ctrl_alt_bksp
 }
-#
-########### Внешний вид ###########
-#
-# Запуск наблюдателя для применения сохраненной прозрачности при старте и для новых окон
+# Настройка тачпада
+input "type:touchpad" {
+    tap enabled                  # Клик по касанию
+    natural_scroll enabled       # Естественная прокрутка (инверсия скролла)
+    dwt enabled                  # Отключение тачпада во время печати
+    scroll_factor 0.5            # Скорость прокрутки
+}
+# ==============================================================================
+# 3. ВНЕШНИЙ ВИД, ШРИФТЫ, РАМКИ И ПРОЗРАЧНОСТЬ
+# ==============================================================================
+# Шрифт заголовков и отступы между окнами
+font pango:Fantasque Sans Mono Bold '$font'
+gaps inner '$font'
+default_border normal 1
+# Цвета рамок (Граница, ФонТекста, Текст, Индикатор, ДочерняяГраница)
+client.focused          #2b2b2b #2b2b2b #2bf92b #2b2b2b #2b2b2b
+client.unfocused        #000000 #000000 #b2b2b2 #000000 #000000
+client.focused_inactive #000000 #000000 #b2b2b2 #000000 #000000
+client.urgent           #000000 #000000 #b2b2b2 #000000 #000000
+client.placeholder      #000000 #000000 #b2b2b2 #000000 #000000
+# Режим настройки прозрачности окон ($mod+t и колесо мыши)
 exec_always ~/.config/sway/scripts/wheel_opacity.sh daemon
 mode "opacity_mode" {
     bindsym --whole-window button4 exec ~/.config/sway/scripts/wheel_opacity.sh up
@@ -1216,93 +1152,131 @@ mode "opacity_mode" {
     bindsym --whole-window button1 [con_mark="_opacity_target"] unmark _opacity_target, border normal, mode "default"
 }
 bindsym --to-code $mod+t exec ~/.config/sway/scripts/wheel_opacity.sh
-#
-# Шрифт для заголовков окон
-font pango:Fantasque Sans Mono Bold '$font'
-#
-# Просветы между окнами
-gaps inner '$font'
-#
-# Толщина границы окна
-default_border normal 1
-#
-# Устанавливаем цвета рамок окон (Граница, ФонТекста, Текст, Индикатор, ДочерняяГраница)
-client.focused          #2b2b2b #2b2b2b #2bf92b #2b2b2b #2b2b2b
-client.unfocused        #000000 #000000 #b2b2b2 #000000 #000000
-client.focused_inactive #000000 #000000 #b2b2b2 #000000 #000000
-client.urgent           #000000 #000000 #b2b2b2 #000000 #000000
-client.placeholder      #000000 #000000 #b2b2b2 #000000 #000000
-#
-# ПРАВИЛА ПОВЕДЕНИЯ ОКНОН
-#
-# Внешний вид терминала Foot
+# ==============================================================================
+# 4. ПРАВИЛА ПОВЕДЕНИЯ ОКОН (FOR_WINDOW И ASSIGN)
+# ==============================================================================
+# Привязка приложений к рабочим столам
+assign [app_id="firefox"] workspace number $ws2
+assign [class="Steam"] workspace number $ws3
+# Терминал и заставка
 for_window [app_id="^foot$"] floating enable, sticky enable, resize set '$xterm'
 for_window [app_id="screensaver"] fullscreen enable
-#
-# Включить плавающий режим для музыкального плеера Audacious
+# Плавающие окна утилит
 for_window [app_id="audacious"] floating enable
-#
-# Включить плавающий режим для календаря и часов KDE
 for_window [app_id="org.kde.calindori"] floating enable
 for_window [app_id="org.kde.kclock"] floating enable
-for_window [app_id="swappy"] floating enable
-#
-# Правила окна для xfce4-appfinder
+for_window [app_id="swappy"] floating enable, border normal
+for_window [app_id="^org\.gnome\..*"] border normal
+# Меню приложений xfce4-appfinder
 for_window [app_id="xfce4-appfinder"] {
     floating enable
     border pixel 1
     resize set '"$(($font*50))"' '"$(($font*60))"'
     move position -'$font' -'$font'
 }
-#
-for_window [app_id="^org\.gnome\..*"] border normal
-for_window [app_id="swappy"] border normal
-#
-include ~/.config/sway/rotation.conf
-########### НАТИВНАЯ НАСТРОЙКА ТАЧПАДА ###########
-input "type:touchpad" {
-    tap enabled                  # Включение клика по касанию (Option "Tapping" "on")
-    natural_scroll enabled       # Включение естественной прокрутки (инверсия скролла двумя пальцами)
-    dwt enabled                  # Disable While Typing (отключение тачпада во время печати текста для защиты от ладоней)
-    scroll_factor 0.5            # Скорость прокрутки (можно настроить под себя)
+# ==============================================================================
+# 5. УПРАВЛЕНИЕ ОКНАМИ, РЕЖИМАМИ И МЫШЬЮ
+# ==============================================================================
+# Основные действия с окнами
+bindsym --to-code $mod+Shift+q kill
+bindsym --to-code $mod+f fullscreen toggle
+bindsym --to-code $mod+h split h
+bindsym --to-code $mod+v split v
+# Стили расположения (Layout)
+bindsym --to-code $mod+s layout stacking
+bindsym --to-code $mod+w layout tabbed
+bindsym --to-code $mod+e layout toggle split
+# Фокус и перемещение окон стрелками
+bindsym $mod+Left focus left
+bindsym $mod+Down focus down
+bindsym $mod+Up focus up
+bindsym $mod+Right focus right
+bindsym $mod+Shift+Left move left
+bindsym $mod+Shift+Down move down
+bindsym $mod+Shift+Up move up
+bindsym $mod+Shift+Right move right
+# Scratchpad (черновик/скрытый карман)
+bindsym $mod+Shift+minus move scratchpad
+bindsym $mod+minus scratchpad show
+# Действия на кнопки мыши
+bindsym button2 move scratchpad
+bindsym button3 floating toggle
+bindsym button4 fullscreen toggle
+bindsym button5 kill
+# Режим изменения размеров окон ($mod+r)
+bindsym --to-code $mod+r mode "resize"
+mode "resize" {
+    bindsym Left resize shrink width 10 px or 5 ppt
+    bindsym Down resize grow height 10 px or 5 ppt
+    bindsym Up resize shrink height 10 px or 5 ppt
+    bindsym Right resize grow width 10 px or 5 ppt
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+    bindsym --to-code $mod+r mode "default"
 }
-#
-########### МУЛЬТИМЕДИЙНЫЕ И СИСТЕМНЫЕ КЛАВИШИ ###########
-# Регулировка громкости (wpctl — нативный инструмент Wireplumber/PipeWire)
-# Canberra выдает чистый системный звук изменения уровня громкости
+# ==============================================================================
+# 6. РАБОЧИЕ СТОЛЫ (ПЕРЕКЛЮЧЕНИЕ И ПЕРЕНОС)
+# ==============================================================================
+# Переключиться на рабочий стол
+bindsym $mod+1 workspace number $ws1
+bindsym $mod+2 workspace number $ws2
+bindsym $mod+3 workspace number $ws3
+bindsym $mod+4 workspace number $ws4
+bindsym $mod+5 workspace number $ws5
+bindsym $mod+6 workspace number $ws6
+bindsym $mod+7 workspace number $ws7
+bindsym $mod+8 workspace number $ws8
+bindsym $mod+9 workspace number $ws9
+bindsym $mod+0 workspace number $ws10
+# Переместить активное окно на рабочий стол
+bindsym $mod+Shift+1 move container to workspace number $ws1
+bindsym $mod+Shift+2 move container to workspace number $ws2
+bindsym $mod+Shift+3 move container to workspace number $ws3
+bindsym $mod+Shift+4 move container to workspace number $ws4
+bindsym $mod+Shift+5 move container to workspace number $ws5
+bindsym $mod+Shift+6 move container to workspace number $ws6
+bindsym $mod+Shift+7 move container to workspace number $ws7
+bindsym $mod+Shift+8 move container to workspace number $ws8
+bindsym $mod+Shift+9 move container to workspace number $ws9
+bindsym $mod+Shift+0 move container to workspace number $ws10
+# ==============================================================================
+# 7. ГОРЯЧИЕ КЛАВИШИ: ПРОГРАММЫ, СКРИНШОТЫ, МУЛЬТИМЕДИА И СИСТЕМА
+# ==============================================================================
+# Запуск приложений и меню
+bindsym $mod+Return exec foot
+bindsym $mod+F1 exec firefox
+bindsym --to-code $mod+d exec wmenu-run -i -f "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" -N 2b2b2b -n 2bf92b -M 2b2b2b -m 2bf92b -S f92b2b -s 2b2bf9
+bindsym --to-code $mod+m exec pkill -x xfce4-appfinder || xfce4-appfinder --disable-server
+bindsym $mod+mod1+1 exec ~/.config/sway/scripts/layout_ws1.sh $ws1
+bindsym --to-code $mod+i exec ~/.config/sway/scripts/window_info.sh
+# Скриншоты (область и весь экран)
+bindsym Print exec grim -g "$(slurp)" - | swappy -f - && canberra-gtk-play -i screen-capture
+bindsym $mod+Print exec grim - | swappy -f - && canberra-gtk-play -i screen-capture
+# Мультимедийные и функциональные клавиши
 bindsym XF86AudioRaiseVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%+ && canberra-gtk-play -i audio-volume-change
 bindsym XF86AudioLowerVolume exec wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- && canberra-gtk-play -i audio-volume-change
 bindsym XF86AudioMute exec wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle && canberra-gtk-play -i audio-volume-change
-# Отключить / Включить микрофон
 bindsym XF86AudioMicMute exec wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle
-# Быстрый запуск калькулятора KAlgebra по специальной клавише
 bindsym XF86Calculator exec kalgebra
-# Быстрый запуск почтового клиента Thunderbird
 bindsym XF86Mail exec thunderbird
-#
-# Скриншот (Создание снимка через grim/slurp + звук затвора камеры)
-bindsym Print exec grim -g "$(slurp)" - | swappy -f - && canberra-gtk-play -i screen-capture
-#
-bindsym --to-code $mod+i exec ~/.config/sway/scripts/window_info.sh
-#
-########### Автозапуск программ ###########
-#
-# Запуск secrets и pkcs11
-exec gnome-keyring-daemon --start --components=pkcs11,secrets
-# Запуск графического агента паролей
-exec /usr/bin/lxqt-policykit-agent
-# Импортируем переменные экрана и SSH в systemd
+# Управление сессией Sway (перезагрузка конфига и выход)
+bindsym --to-code $mod+Shift+c reload
+bindsym --to-code $mod+Shift+e exec swaynag -t warning \\
+  -m \047Вы действительно хотите выйти из Sway? Это завершит вашу графическую сессию.\047 \\
+  -B \047Да, выйти из Sway\047 \047pw-play /usr/share/sounds/freedesktop/stereo/service-logout.oga && swaymsg exit\047
+# ==============================================================================
+# 8. АВТОЗАПУСК (EXEC И EXEC_ALWAYS)
+# ==============================================================================
+# Окружение, ключи и агенты безопасности
 exec systemctl --user import-environment DISPLAY WAYLAND_DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP SSH_AUTH_SOCK
-#
-# Инициализация демона обоев и запуск циклической смены картинок раз в 5 минут
-exec_always sh -c \047[ -f /tmp/wall_cycle.pid ] && kill $(cat /tmp/wall_cycle.pid) 2>/dev/null; echo $$ > /tmp/wall_cycle.pid; pgrep -x awww-daemon >/dev/null || (awww-daemon --format xrgb & sleep 1); while :; do IMG=$(find /usr/share/backgrounds/ -type f | shuf -n 1); [ -n "$IMG" ] && awww img "$IMG" --transition-type random; sleep 300; done\047
-#
-# Автозапуск сервера уведомлений SwayNC
+exec gnome-keyring-daemon --start --components=pkcs11,secrets
+exec /usr/bin/lxqt-policykit-agent
+exec /usr/lib/geoclue-2.0/demos/agent
+exec usbguard-qt
+# Панель, уведомления и обои (перезапускаются при reload)
 exec swaync
-#
-# Автозапуск статус-бара Waybar
 exec_always sh -c \047pkill -x waybar; waybar\047
-#
+exec_always sh -c \047[ -f /tmp/wall_cycle.pid ] && kill $(cat /tmp/wall_cycle.pid) 2>/dev/null; echo $$ > /tmp/wall_cycle.pid; pgrep -x awww-daemon >/dev/null || (awww-daemon --format xrgb & sleep 1); while :; do IMG=$(find /usr/share/backgrounds/ -type f | shuf -n 1); [ -n "$IMG" ] && awww img "$IMG" --transition-type random; sleep 300; done\047
 # Блокировка экрана, заставка cmatrix и гибернация
 exec swayidle -w \0134
      timeout 300 \047grim /tmp/lock_bg.png && foot -a screensaver sh -c "sleep 0.3 && exec cmatrix -sba" & sleep 0.1 && swaymsg "[app_id=\0134"screensaver\0134"] fullscreen enable"\047 \0134
@@ -1310,80 +1284,26 @@ exec swayidle -w \0134
      timeout 1800 \047grim /tmp/lock_mat.png && magick /tmp/lock_bg.png -blur 0x5 \0134( /tmp/lock_mat.png -alpha set -channel A -evaluate set 25% \0134) -compose over -composite /tmp/lock_final.png && gtklock -d -b /tmp/lock_final.png\047 \0134
      timeout 3000 \047systemctl hibernate\047 \0134
      before-sleep \047grim /tmp/lock_bg.png && magick /tmp/lock_bg.png -blur 0x6 /tmp/lock_final.png && gtklock -d -b /tmp/lock_final.png\047
-#
-# Воспроизведение звука входа
-exec pw-play /usr/share/sounds/freedesktop/stereo/service-login.oga
-#
-# Приветственное уведомление при входе в систему
-exec notify-send -t 10000 -i user-red-home "☭ Доброго времени суток ☭" "В меню 🛈 -- Шпаргалка по SwayWM."
-#
-# Автоматический сканер уязвимостей Arch Linux при старте
-exec bash -c \047notify-send -w "✊ Сканер уязвимостей ✊" "$(arch-audit)"\047
-#
-# Автозапуск системного монитора Conky (В режиме Wayland)
-exec conky
-#
-# Сеть, Bluetooth и Системный трей
+# Системные апплеты и службы в трей
 exec nm-applet --indicator
 exec blueman-applet
-exec /usr/lib/geoclue-2.0/demos/agent
 exec systemctl restart kmsvnc.service
-#
-# Менеджер буфера обмена CopyQ
 exec copyq
-#
-# Демон безопасности USBGuard
-exec usbguard-qt
-#
-# Мультимедиа, Календари и Мессенджеры в трей
+exec conky
+exec wlsunset -T 4500 -t 3500 -g 1
+# Фоновые пользовательские приложения
 exec audacious -H
 exec kclockd
 exec calindac
-exec wlsunset -T 4500 -t 3500 -g 1
 exec telegram-desktop -startintray
-#
-# Автозапуск fastfetch и обновления
-#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1\047
-#
-#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
-#
-########### Горячие клавиши запуска программ ###########
-#
-# Восстановление раскладки рабочего стола №1
-bindsym $mod+mod1+1 exec ~/.config/sway/scripts/layout_ws1.sh $ws1
-#
-# Автоматический запуск при старте системы
+# Приветствие, звук входа и проверка уязвимостей
+exec pw-play /usr/share/sounds/freedesktop/stereo/service-login.oga
+exec notify-send -t 10000 -i user-red-home "☭ Доброго времени суток ☭" "В меню 🛈 -- Шпаргалка по SwayWM."
+exec bash -c \047notify-send -w "✊ Сканер уязвимостей ✊" "$(arch-audit)"\047
+# Стартовая раскладка рабочего стола и сценарии в терминале
 exec ~/.config/sway/scripts/layout_ws1.sh $ws1
-#
-# Используйте mod+enter, чтобы запустить нативный терминал Foot.
-bindsym $mod+Return exec foot
-#
-# Запуск меню программ Wmenu.
-bindsym --to-code $mod+d exec wmenu-run -i -f "Fantasque Sans Mono Bold '"$(($font/2+$font))"'" -p "Поиск программы:" -N 2b2b2b -n 2bf92b -M 2b2b2b -m 2bf92b -S f92b2b -s 2b2bf9
-#
-# Используйте mod+f1, чтобы запустить браузер Firefox.
-bindsym $mod+F1 exec firefox
-#
-# Сделать текущее окно черновиком/блокнотом.
-bindsym $mod+Shift+minus move scratchpad
-#
-# Показать первое окно черновика/блокнота.
-bindsym $mod+minus scratchpad show
-#
-# Снимок экрана.
-bindsym $mod+Print exec grim - | swappy -f - && canberra-gtk-play -i screen-capture
-#
-# Запуск меню приложений xfce4-appfinder.
-bindsym --to-code $mod+m exec pkill -x xfce4-appfinder || xfce4-appfinder --disable-server
-#
-########### Распределение окон по рабочим столам ###########
-#
-# Firefox будет автоматически запускаться на 2 рабочем столе (Замена class на app_id)
-assign [app_id="firefox"] workspace number $ws2
-#
-# Steam будет запускаться на 3 рабочем столе
-assign [class="Steam"] workspace number $ws3
-#
+#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1\047
+#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
 exec firefox; #TechnicalString
 exec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1; ~/archinstall.sh > "$TTY" 2>&1; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047; #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
 #
