@@ -1258,6 +1258,7 @@ for_window [app_id="xfce4-appfinder"] {
 for_window [app_id="^org\.gnome\..*"] border normal
 for_window [app_id="swappy"] border normal
 #
+include ~/.config/sway/rotation.conf
 ########### НАТИВНАЯ НАСТРОЙКА ТАЧПАДА ###########
 input "type:touchpad" {
     tap enabled                  # Включение клика по касанию (Option "Tapping" "on")
@@ -1783,6 +1784,7 @@ echo -e '[
             "custom/volume",
             "custom/sep#1",
             "custom/printscreen",
+            "custom/rotate",
             "custom/help",
             "custom/poweroff"
         ],
@@ -1894,6 +1896,13 @@ echo -e '[
             "on-click-right": "~/.config/waybar/scripts/click.sh vol pavucontrol-qt",
             "on-scroll-up": "~/.config/waybar/scripts/volume.sh up",
             "on-scroll-down": "~/.config/waybar/scripts/volume.sh down"
+        },
+        "custom/rotate": {
+            "exec": "~/.config/waybar/scripts/loop.sh rot 3600 ~/.config/waybar/scripts/monitor-sensor.sh status",
+            "return-type": "json",
+            "tooltip": true,
+            "on-click": "~/.config/waybar/scripts/click.sh rot ~/.config/waybar/scripts/monitor-sensor.sh cw",
+            "on-click-right": "~/.config/waybar/scripts/click.sh rot ~/.config/waybar/scripts/monitor-sensor.sh toggle-lock"
         },
         "custom/printscreen": {
             "exec": "~/.config/waybar/scripts/loop.sh prt 3600 sh -c \047[ -f /tmp/wb_flash_prt ] && cls=\0134"[\0134\0134\0134"flash\0134\0134\0134"]\0134" || cls=\0134"[]\0134"; printf \0134"{\0134\0134\0134"text\0134\0134\0134": \0134\0134\0134"⎙\0134\0134\0134", \0134\0134\0134"class\0134\0134\0134": %s}\0134\0134n\0134" \0134"$cls\0134"\047",
@@ -2523,6 +2532,208 @@ fi
 echo "$txt" > /tmp/wb_last_vol
 printf \047{"text": "%s", "class": %s}\0134n\047 "$txt" "$cls"' | tee /mnt/home/"$username"/.config/waybar/scripts/volume.sh /mnt/root/.config/waybar/scripts/volume.sh
 #
+echo -e '#!/bin/bash
+STATE_FILE="$HOME/.config/waybar/rotation.state"
+LOCK_FILE="$HOME/.config/waybar/rotation.lock"
+SWAY_ROT_CONF="$HOME/.config/sway/rotation.conf"
+mkdir -p "$(dirname "$STATE_FILE")" "$(dirname "$SWAY_ROT_CONF")"
+# Поиск активного дисплея
+get_output() {
+    local out
+    out=$(swaymsg -t get_outputs -r | jq -r \047.[] | select(.active == true and (.name | test("^(DSI|eDP)"))) | .name\047 | head -n1)
+    [ -z "$out" ] && out=$(swaymsg -t get_outputs -r | jq -r \047.[] | select(.active == true) | .name\047 | head -n1)
+    echo "$out"
+}
+# Определение базового угла по физическому разрешению матрицы (портретная -> 90°, альбомная -> 0°)
+get_default_angle() {
+    local out dims w h
+    out=$(get_output)
+    [ -z "$out" ] && echo "0" && return
+    dims=$(swaymsg -t get_outputs -r | jq -r --arg out "$out" \047.[] | select(.name == $out) | "\0134(.current_mode.width) \0134(.current_mode.height)"\047)
+    read -r w h <<< "$dims"
+    if [ -n "$w" ] && [ -n "$h" ] && [ "$h" -gt "$w" ]; then
+        echo "90"
+    else
+        echo "0"
+    fi
+}
+# Запись явного конфига Sway и перечитывание
+write_sway_config() {
+    local angle="$1"
+    local out
+    out=$(get_output)
+    [ -z "$out" ] && return
+    cat << EOF > "$SWAY_ROT_CONF"
+output "$out" transform $angle
+input "type:touch" map_to_output "$out"
+input "type:tablet_tool" map_to_output "$out"
+EOF
+    swaymsg -q reload
+}
+# Применение поворота
+apply_runtime_rotation() {
+    local angle="$1"
+    local out fb_val
+    out=$(get_output)
+    [ -z "$out" ] && return
+    swaymsg -q "output \0134"$out\0134" transform $angle"
+    swaymsg -q "input \0134"type:touch\0134" map_to_output \0134"$out\0134""
+    swaymsg -q "input \0134"type:tablet_tool\0134" map_to_output \0134"$out\0134""
+    case "$angle" in
+        0)   fb_val=0 ;;
+        90)  fb_val=1 ;;
+        180) fb_val=2 ;;
+        270) fb_val=3 ;;
+        *)   fb_val=0 ;;
+    esac
+    [ -e /sys/class/graphics/fbcon/rotate_all ] && echo "$fb_val" | sudo tee /sys/class/graphics/fbcon/rotate_all >/dev/null
+}
+# Запись угла в конфиг Sway, загрузчики и kmscon
+save_persistent_rotation() {
+    local angle="$1"
+    local fb_val kms_val loader_entry grub_cfg
+    write_sway_config "$angle"
+    case "$angle" in
+        0)   fb_val=0; kms_val="normal"      ;;
+        90)  fb_val=1; kms_val="right"       ;;
+        180) fb_val=2; kms_val="upside-down" ;;
+        270) fb_val=3; kms_val="left"        ;;
+        *)   fb_val=0; kms_val="normal"      ;;
+    esac
+    # 2. Динамический fbcon на лету
+    [ -e /sys/class/graphics/fbcon/rotate_all ] && echo "$fb_val" | sudo tee /sys/class/graphics/fbcon/rotate_all >/dev/null
+    # 3. Поддержка systemd-boot (/boot/loader/entries/arch.conf)
+    loader_entry="/boot/loader/entries/arch.conf"
+    if [ -f "$loader_entry" ]; then
+        if grep -q "fbcon=rotate:[0-3]" "$loader_entry"; then
+            sudo sed -i "s/fbcon=rotate:[0-3]/fbcon=rotate:${fb_val}/g" "$loader_entry"
+        else
+            sudo sed -i "/^options / s/$/ fbcon=rotate:${fb_val}/" "$loader_entry"
+        fi
+    fi
+    # 4. Поддержка GRUB
+    grub_cfg="/etc/default/grub"
+    if [ -f "$grub_cfg" ] && command -v grub-mkconfig >/dev/null 2>&1; then
+        if grep -q "fbcon=rotate:[0-3]" "$grub_cfg"; then
+            sudo sed -i "s/fbcon=rotate:[0-3]/fbcon=rotate:${fb_val}/g" "$grub_cfg"
+        else
+            sudo sed -i "s/\0134(GRUB_CMDLINE_LINUX_DEFAULT=\0134"[^\0134"]*\0134)\0134"/\01341 fbcon=rotate:${fb_val}\0134"/" "$grub_cfg"
+        fi
+        sudo grub-mkconfig -o /boot/grub/grub.cfg >/dev/null 2>&1 &
+    fi
+    # 5. Синхронизация конфига kmscon
+    if [ -d /etc/kmscon ] && command -v kmscon >/dev/null 2>&1; then
+        if [ ! -f /etc/kmscon/kmscon.conf ]; then
+            if [ -f /etc/kmscon/kmscon.conf.example ]; then
+                sudo cp /etc/kmscon/kmscon.conf.example /etc/kmscon/kmscon.conf
+            else
+                sudo touch /etc/kmscon/kmscon.conf
+            fi
+        fi
+        if grep -qE \047^\0134s*#?\0134s*screen\0134s*=\047 /etc/kmscon/kmscon.conf; then
+            sudo sed -i -E "s|^\0134s*#?\0134s*screen\0134s*=.*|screen=${kms_val}|" /etc/kmscon/kmscon.conf
+        else
+            echo "screen=${kms_val}" | sudo tee -a /etc/kmscon/kmscon.conf >/dev/null
+        fi
+    fi
+}
+# 1. Инициализация угла и файла rotation.conf при самом первом запуске
+if [ ! -f "$STATE_FILE" ]; then
+    DEF_ANGLE=$(get_default_angle)
+    echo "$DEF_ANGLE" > "$STATE_FILE"
+    write_sway_config "$DEF_ANGLE"
+elif [ ! -f "$SWAY_ROT_CONF" ]; then
+    write_sway_config "$(cat "$STATE_FILE")"
+fi
+# Вывод JSON для Waybar
+print_status() {
+    local cur icon lock_status sensor_status classes=()
+    cur=$(cat "$STATE_FILE" 2>/dev/null || get_default_angle)
+    [ -f /tmp/wb_flash_rot ] && classes+=("\0134"flash\0134"")
+    if [ -f "$LOCK_FILE" ]; then
+        icon="🅳"
+        lock_status="Автоповорот: ЗАБЛОКИРОВАН"
+        classes+=("\0134"locked\0134"")
+    else
+        icon="🄳"
+        lock_status="Автоповорот: разрешен"
+    fi
+    if systemctl is-active --quiet iio-sensor-proxy 2>/dev/null; then
+        sensor_status="Акселерометр: активен"
+    else
+        sensor_status="Акселерометр: отсутствует"
+    fi
+    local class_json
+    class_json=$(IFS=,; echo "[${classes[*]}]")
+    printf \047{"text": "%s %s°", "class": %s, "tooltip": "Угол экрана: %s°\0134\0134n%s\0134\0134n%s\0134\0134nЛКМ: повернуть на +90° (по кругу)\0134\0134nПКМ: блок автоповорота"}\0134n\047 \0134
+        "$icon" "$cur" "$class_json" "$cur" "$lock_status" "$sensor_status"
+}
+# Фоновый слушатель акселерометра
+ensure_sensor_daemon() {
+    local has_accel=false
+    for dev in /sys/bus/iio/devices/iio:device*; do
+        if [ -f "$dev/in_accel_x_raw" ] || [ -f "$dev/in_accel_mount_matrix" ]; then
+            has_accel=true
+            break
+        fi
+    done
+    [ "$has_accel" = false ] && return
+    if ! command -v monitor-sensor >/dev/null 2>&1; then
+        sudo pacman -S --noconfirm --needed iio-sensor-proxy >/dev/null 2>&1
+    fi
+    systemctl is-active --quiet iio-sensor-proxy || sudo systemctl enable --now iio-sensor-proxy >/dev/null 2>&1
+    if ! pgrep -f "monitor-sensor.sh sensor-loop" >/dev/null 2>&1; then
+        nohup "$0" sensor-loop >/dev/null 2>&1 &
+    fi
+}
+# === ТОЧКИ ВХОДА ===
+case "$1" in
+    status)
+        ensure_sensor_daemon
+        print_status
+        ;;
+    cw|ccw)
+        cur=$(cat "$STATE_FILE" 2>/dev/null || get_default_angle)
+        if [[ "$1" == "cw" ]]; then
+            new=$(( (cur + 90) % 360 ))
+        else
+            new=$(( (cur + 270) % 360 ))
+        fi
+        echo "$new" > "$STATE_FILE"
+        save_persistent_rotation "$new"
+        ;;
+        0|90|180|270)
+        echo "$1" > "$STATE_FILE"
+        save_persistent_rotation "$1"
+        ;;
+    reset|default)
+        def_angle=$(get_default_angle)
+        echo "$def_angle" > "$STATE_FILE"
+        save_persistent_rotation "$def_angle"
+        ;;
+    toggle-lock)
+        if [ -f "$LOCK_FILE" ]; then
+            rm -f "$LOCK_FILE"
+        else
+            touch "$LOCK_FILE"
+        fi
+        ;;
+    sensor-loop)
+        monitor-sensor | awk \047/Accelerometer orientation changed:/ { sub(/\0134r/, "", $NF); print $NF; fflush() }\047 | while read -r line
+        do
+            [ -f "$LOCK_FILE" ] && continue
+            case "$line" in
+                "right-up")  angle=90  ;;
+                "bottom-up") angle=180 ;;
+                "normal")    angle=0   ;;
+                "left-up")   angle=270 ;;
+                *) continue ;;
+            esac
+            apply_runtime_rotation "$angle"
+        done
+        ;;
+esac' | tee /mnt/home/"$username"/.config/waybar/scripts/monitor-sensor.sh /mnt/root/.config/waybar/scripts/monitor-sensor.sh
+#
 echo -e '#!/usr/bin/env bash
 KIND="$1"
 if [ "$KIND" = "web" ]; then
@@ -2787,14 +2998,17 @@ SHORTCUTS=(
     "KEY :: Win + Print         :: Снимок всего экрана                         :: grim - | wl-copy"
     "CAT :: ЗНАЧКИ ПАНЕЛИ"
     "ICON:: 🌐 Браузер         :: Запустить Firefox                           :: firefox"
-    "ICON:: 🗂 Файлы         :: Запустить Nemo                              :: nemo"
+    "ICON:: 🗂 Файлы         :: Запустить Nemo                               :: nemo"
     "ICON:: 🗋  Офис             :: Запустить LibreOffice                       :: libreoffice"
     "ICON:: 📃 Редактор        :: Запустить текстовый редактор Xed            :: xed"
     "ICON:: 🖩  Калькулятор      :: Запустить KAlgebra                          :: kalgebra"
     "ICON:: 🎨 Рисование       :: Запустить KolourPaint                       :: kolourpaint"
     "ICON:: 📸 Камера          :: Запустить Kamoso                            :: kamoso"
     "ICON:: 🖨️ Сканер          :: Запустить Skanlite                          :: skanlite"
-    "ICON:: ⏻ Питание          :: Управление питанием ПК                      :: ~/.config/wofi/scripts/powermenu.sh"
+    "ICON:: ⎙ Скриншот         :: Снимок выделенной области (grim + swappy)   :: bash -c \047g=\0134$(slurp) && grim -g \0134"\0134$g\0134" - | swappy -f - && canberra-gtk-play -i screen-capture\047"
+    "ICON:: 🄳 Поворот          :: Сбросить ориентацию экрана по умолчанию      :: ~/.config/waybar/scripts/monitor-sensor.sh reset"
+    "ICON:: 🛈 Справка          :: Справка по горячим клавишам SwayWM           :: ~/.config/wofi/scripts/menu_help.sh"
+    "ICON:: ⏻ Питание          :: Управление питанием ПК                       :: ~/.config/wofi/scripts/powermenu.sh"
     "CAT :: УПРАВЛЕНИЕ МЫШЬЮ И ОКНАМИ"
     "KEY :: Win + T             :: Прозрачность окна (Колесико мыши)           :: bash -c \047sleep 0.2 && ~/.config/sway/scripts/wheel_opacity.sh\047"
     "KEY :: Win + I             :: Информация о процессе и содержимом окна     :: bash -c \047sleep 0.2 && ~/.config/sway/scripts/window_info.sh\047"
@@ -2857,11 +3071,12 @@ show_help_menu() {
 # ОСНОВНОЕ МЕНЮ
 ITEMS="img:/usr/share/icons/Papirus/16x16/apps/help-browser.svg:text:Подсказка\0134n"
 ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/conky.svg:text:Системный монитор\0134n"
-ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/blackmagicraw-speedtest.svg:text:Прозрачность окон"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/preferences-desktop-display.svg:text:Прозрачность окон\0134n"
+ITEMS+="img:/usr/share/icons/Papirus-Dark/16x16/apps/window-duplicate.svg:text:Информация об окне"
 CHOSEN=$(echo -e "$ITEMS" | run_wofi --dmenu \0134
     -D hide_search=true \0134
     --width='$((font*20))' \0134
-    --location=top_right --xoffset=-'$((font*2))' --yoffset=0 --lines=3) || exit 0
+    --location=top_right --xoffset=-'$((font*2))' --yoffset=0 --lines=4) || exit 0
 case "$CHOSEN" in
     *"Подсказка"*)
         show_help_menu
@@ -2875,7 +3090,10 @@ case "$CHOSEN" in
         fi
         ;;
     *"Прозрачность окон"*)
-        (sleep 0.15 && ~/.config/sway/scripts/wheel_opacity.sh) &
+        (sleep 0.2 && ~/.config/sway/scripts/wheel_opacity.sh) &
+        ;;
+    *"Информация об окне"*)
+        (sleep 0.2 && ~/.config/sway/scripts/window_info.sh) &
         ;;
 esac' | tee /mnt/home/"$username"/.config/wofi/scripts/menu_help.sh /mnt/root/.config/wofi/scripts/menu_help.sh
 echo -e '#!/bin/bash
