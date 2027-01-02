@@ -123,13 +123,14 @@ wmenu \
 gtklock \
 ly \
 terminus-font \
-arch-audit \
+lynis \
 firefox \
 firefox-i18n-ru \
 firefox-spell-ru \
 firefox-ublock-origin \
 firefox-dark-reader \
 links \
+rkhunter \
 thunderbird \
 thunderbird-i18n-ru \
 xdg-desktop-portal-gtk \
@@ -720,6 +721,7 @@ net.ipv6.conf.default.accept_source_route=0
 net.ipv4.conf.default.rp_filter=1
 net.ipv4.conf.default.secure_redirects=0
 net.ipv4.conf.default.send_redirects=0
+net.ipv4.conf.default.log_martians=1
 net.ipv4.icmp_echo_ignore_all=0
 net.ipv6.icmp.echo_ignore_all=0
 net.ipv4.icmp_echo_ignore_broadcasts=1
@@ -867,9 +869,13 @@ ${color #b2b2b2}Видео ОЗУ:$color$alignr${nvidia mem} / ${nvidia memmax} 
 ${color #b2b2b2}Температура ГП:$color$alignr${nvidia temp} °C / ${nvidia fanspeed} RPM'
 fi
 #
+#Создание пользовательских директорий.
+echo -e "\033[36mСоздание пользовательских директорий.\033[0m"
+mkdir -p /mnt/{home/"$username",root}/.config/{swaync,foot,sway,waybar,wofi,copyq,conky,gigolo,audacious,gtklock,scripts}
+mkdir -p /mnt/{home/"$username",root}/Documents/{Desktop,Downloads,Music,Pictures,Projects,Public,Templates,Videos} /mnt/root/Documents/{Desktop,Downloads,Music,Pictures,Projects,Public,Templates,Videos}
+#
 #Создание конфига conky (Системный монитор).
 echo -e "\033[36mСоздание конфига conky (Системный монитор).\033[0m"
-mkdir -p /mnt/home/"$username"/.config/conky
 echo -e 'conky.config = { --Внешний вид.
 output_backend = "wayland",
 alignment = "top_right", --Располжение виджета.
@@ -953,7 +959,6 @@ $alignr${color #f92b2b}${fs_used /home} / $color${fs_free /home} / ${color #b2b2
 ]]' | tee /mnt/home/"$username"/.config/conky/conky.conf /mnt/root/.config/conky/conky.conf
 #
 # Заставляем программы на Qt5 и Qt6 использовать темную тему
-mkdir -p /mnt/{home/"$username",root}/.config/{swaync,foot,sway,waybar,wofi,copyq}
 cp /mnt/usr/share/color-schemes/BreezeDark.colors /mnt/home/"$username"/.config/kdeglobals
 cp /mnt/usr/share/color-schemes/BreezeDark.colors /mnt/root/.config/kdeglobals
 echo -e "\n[Icons]\nTheme=Papirus-Dark" | tee -a /mnt/home/"$username"/.config/kdeglobals /mnt/root/.config/kdeglobals
@@ -1023,7 +1028,7 @@ echo '{
   "script-fail-notify": true,
   "scripts": {
     "sound-script": {
-      "exec": "~/.config/notify_sound.sh"
+      "exec": "~/.config/scripts/notify_sound.sh"
     }
   },
   "notification-visibility": {},
@@ -1071,7 +1076,7 @@ case "$APP" in
     *)
         pw-play /usr/share/sounds/freedesktop/stereo/message.oga &
         ;;
-esac' | tee /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh
+esac' | tee /mnt/home/"$username"/.config/scripts/notify_sound.sh /mnt/root/.config/scripts/notify_sound.sh
 #
 #Настройки терминала Foot.
 echo -e "\033[36mНастройки терминала Foot.\033[0m"
@@ -1092,7 +1097,7 @@ cursor=2b2b2b f92b2b
 alpha=0.8' | tee /mnt/home/"$username"/.config/foot/foot.ini /mnt/root/.config/foot/foot.ini
 #
 #Создание директории и конфига sway (Тайловый оконный менеджер).
-mkdir /mnt/home/"$username"/.config/waybar/scripts /mnt/root/.config/waybar/scripts
+mkdir /mnt/{home/"$username",root}/.config/waybar/scripts
 echo -e "\033[36mСоздание конфига sway (Тайловый оконный менеджер).\033[0m"
 echo -e '# ==============================================================================
 # 1. ПЕРЕМЕННЫЕ И БАЗОВЫЕ НАСТРОЙКИ
@@ -1299,16 +1304,15 @@ exec telegram-desktop -startintray
 # Приветствие, звук входа и проверка уязвимостей
 exec pw-play /usr/share/sounds/freedesktop/stereo/service-login.oga
 exec notify-send -t 10000 -i user-red-home "☭ Доброго времени суток ☭" "В меню 🛈 -- Шпаргалка по SwayWM."
-exec bash -c \047notify-send -w "✊ Сканер уязвимостей ✊" "$(arch-audit)"\047
 # Стартовая раскладка рабочего стола и сценарии в терминале
 exec ~/.config/sway/scripts/layout_ws1.sh $ws1
 #TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1\047
-#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047
+#TechnicalSymbolexec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1; ~/.config/scripts/security-check.sh &\047
 exec firefox; #TechnicalString
 exec bash -c \047while true; do FOOT_PID=$(pgrep -of "^foot.*foot_ws1_1"); SHELL_PID=$(pgrep -P "$FOOT_PID" 2>/dev/null); TTY="/dev/$(ps -o tty= -p "$SHELL_PID" 2>/dev/null | tr -d " ")"; [ -c "$TTY" ] && break; sleep 0.2; done; fastfetch > "$TTY" 2>&1; ~/archinstall.sh > "$TTY" 2>&1; ~/.config/sway/scripts/autostart_update.sh > "$TTY" 2>&1\047; #TechnicalString' | tee /mnt/home/"$username"/.config/sway/config /mnt/root/.config/sway/config
 #
 #Создание конфига рабочего стола №1.
-mkdir -p /mnt/home/"$username"/.config/sway/scripts /mnt/root/.config/sway/scripts
+mkdir -p /mnt/{home/"$username",root}/.config/sway/scripts
 echo -e "\033[36mСоздание конфига рабочего стола №1.\033[0m"
 echo -e '#!/bin/bash
 # Функция ожидания появления окна по его app_id или class
@@ -2684,7 +2688,6 @@ case "$KIND" in
         ;;
 esac' | tee /mnt/home/"$username"/.config/waybar/scripts/clip_path.sh /mnt/root/.config/waybar/scripts/clip_path.sh
 #
-mkdir -p /mnt/home/"$username"/.config/gtklock /mnt/root/.config/gtklock
 echo -e 'window {
     background-size: cover;
     background-position: center;
@@ -2799,7 +2802,6 @@ echo '@define-color window_bg_color #2b2b2b;
 @define-color accent_fg_color #ffffff;' | tee /mnt/etc/gtk-4.0/gtk.css
 #
 echo -e "\033[36mСоздание конфига audacious.\033[0m"
-mkdir -p /mnt/home/"$username"/.config/audacious /mnt/root/.config/audacious
 echo '[statusicon]
 close_to_tray=TRUE
 reverse_scroll=TRUE' | tee -a /mnt/home/"$username"/.config/audacious/config /mnt/root/.config/audacious/config
@@ -2896,7 +2898,7 @@ echo 'window {
 #img {
     margin-right: '"$font"'px;
 }' | tee /mnt/home/"$username"/.config/wofi/style.css /mnt/root/.config/wofi/style.css
-mkdir /mnt/home/"$username"/.config/wofi/scripts /mnt/root/.config/wofi/scripts
+mkdir /mnt/{home/"$username",root}/.config/wofi/scripts
 echo -e '#!/bin/bash
 source ~/.config/wofi/scripts/wofi-lib.sh
 # Цветовая палитра
@@ -3060,9 +3062,133 @@ run_wofi() {
     return $RET
 }' | tee /mnt/home/"$username"/.config/wofi/scripts/wofi-lib.sh /mnt/root/.config/wofi/scripts/wofi-lib.sh
 #
-#Создание пользовательских директорий.
-echo -e "\033[36mСоздание пользовательских директорий.\033[0m"
-mkdir -p /mnt/home/"$username"/Documents/{Desktop,Downloads,Music,Pictures,Projects,Public,Templates,Videos} /mnt/root/Documents/{Desktop,Downloads,Music,Pictures,Projects,Public,Templates,Videos}
+mkdir -p /mnt/{home/"$username",root}/.config/scripts/security-check
+echo -e '#!/bin/bash
+BASE_DIR="$HOME/.config/scripts/security-check"
+CHECKPOINT="$BASE_DIR/audit.checkpoint"
+LOGFILE="$BASE_DIR/alerts.log"
+ALERTS=""
+# 0. Строгая синхронизация исключений rkhunter и pacman-хука
+RKH_UPDATED=0
+if sudo test -f /etc/rkhunter.conf; then
+    # Эталонный список разрешенных исключений
+    WHITELIST_RULES=(
+        "SCRIPTWHITELIST=/usr/bin/egrep"
+        "SCRIPTWHITELIST=/usr/bin/fgrep"
+#        "SCRIPTWHITELIST=/usr/bin/ldd"
+#        "ALLOWHIDDENFILE=/etc/.updated"
+#        "ALLOWHIDDENFILE=/usr/share/man/man5/.k5login.5.gz"
+#        "ALLOWHIDDENFILE=/usr/share/man/man5/.k5identity.5.gz"
+#        "ALLOWDEVFILE=/dev/shm/qb-*-usbguard-*"
+#        "ALLOWDEVFILE=/dev/shm/u1000-ValveIPCSharedObj-Steam"
+#        "ALLOW_SSH_ROOT_USER=no"
+    )
+    # Удаляем любые активные правила ALLOW* / SCRIPTWHITELIST, которых нет в WHITELIST_RULES
+    CURRENT_RULES=$(sudo grep -E \047^(SCRIPTWHITELIST|ALLOWHIDDENFILE|ALLOWHIDDENDIR|ALLOWDEVFILE|ALLOWPROCMEM|ALLOW_SSH_ROOT_USER)=\047 /etc/rkhunter.conf)
+    while IFS= read -r line; do
+        [ -z "$line" ] && continue
+        FOUND=0
+        for allowed in "${WHITELIST_RULES[@]}"; do
+            if [ "$line" = "$allowed" ]; then
+                FOUND=1
+                break
+            fi
+        done
+        if [ "$FOUND" -eq 0 ]; then
+            sudo sed -i "\0134|^${line}$|d" /etc/rkhunter.conf
+            RKH_UPDATED=1
+        fi
+    done <<< "$CURRENT_RULES"
+    # Добавляем недостающие правила из WHITELIST_RULES
+    for rule in "${WHITELIST_RULES[@]}"; do
+        if ! sudo grep -Fxq "$rule" /etc/rkhunter.conf; then
+            echo "$rule" | sudo tee -a /etc/rkhunter.conf >/dev/null
+            RKH_UPDATED=1
+        fi
+    done
+fi
+if sudo test -f /etc/ssh/sshd_config && ! sudo grep -q \047^PermitRootLogin no\047 /etc/ssh/sshd_config; then
+    echo "PermitRootLogin no" | sudo tee -a /etc/ssh/sshd_config >/dev/null
+fi
+if [ ! -f /etc/pacman.d/hooks/rkhunter.hook ]; then
+    sudo mkdir -p /etc/pacman.d/hooks
+    cat << \047HOOK\047 | sudo tee /etc/pacman.d/hooks/rkhunter.hook >/dev/null
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Operation = Remove
+Type = Package
+Target = *
+[Action]
+Description = Обновление базы хешей rkhunter...
+When = PostTransaction
+Exec = /usr/bin/rkhunter --propupd --rwo
+Depends = rkhunter
+HOOK
+    RKH_UPDATED=1
+fi
+if [ "$RKH_UPDATED" -eq 1 ]; then
+    sudo rkhunter --propupd --rwo 2>/dev/null
+fi
+# 1. Проверка событий auditd по ключу identity
+AUDIT_EVENTS=$(sudo ausearch --checkpoint "$CHECKPOINT" -k identity -i 2>/dev/null)
+if [ $? -eq 0 ] && [ -n "$AUDIT_EVENTS" ]; then
+    {
+        echo "=== [$(date \047+%d.%m.%Y %H:%M:%S\047)] Auditd: правило identity ==="
+        echo "$AUDIT_EVENTS"
+        echo ""
+    } >> "$LOGFILE"
+
+    PROCS=$(echo "$AUDIT_EVENTS" | grep -oP \047comm=\0134K\0134S+\047 | sort -u | sed \047s/^/  - /\047)
+    [ -z "$PROCS" ] && PROCS="  - неизвестно"
+    ALERTS+="• Auditd (изменены файлы):\0134n${PROCS}\0134n"
+fi
+# 2. Проверка сбойных служб systemd (списком построчно)
+FAILED_SYS=$(systemctl --failed --no-legend --plain | awk \047{print "  - " $1}\047)
+FAILED_USR=$(systemctl --user --failed --no-legend --plain | awk \047{print "  - " $1 " (user)"}\047)
+if [ -n "$FAILED_SYS" ] || [ -n "$FAILED_USR" ]; then
+    {
+        echo "=== [$(date \047+%d.%m.%Y %H:%M:%S\047)] Systemd: сбойные службы ==="
+        [ -n "$FAILED_SYS" ] && echo "[System]:" && systemctl --failed --no-pager
+        [ -n "$FAILED_USR" ] && echo "[User]:" && systemctl --user --failed --no-pager
+        echo ""
+    } >> "$LOGFILE"
+
+    ALERTS+="• Службы:\0134n"
+    [ -n "$FAILED_SYS" ] && ALERTS+="${FAILED_SYS}\0134n"
+    [ -n "$FAILED_USR" ] && ALERTS+="${FAILED_USR}\0134n"
+fi
+# 3. Проверка целостности пакетов
+PACMAN_WARN=$(sudo LC_ALL=C pacman -Qkk 2>&1 >/dev/null | grep -vE \0134
+#    "/usr/share/gtk-2.0/gtkrc|/boot/intel-ucode.img|/usr/lib/utempter/utempter|/var/log/swtpm/libvirt/qemu|/usr/lib/vlc/plugins/plugins.dat|/usr/NX/|/etc/ssl/private|/etc/reframe|/var/lib/rkhunter/db/mirrors.dat|/etc/sing-box/config.json|/etc/smbnetfs/.smb|/var/log/journal|/etc/cups/printers.conf|/etc/rkhunter.conf|/etc/ssh/sshd_config")
+    "/usr/share/gtk-2.0/gtkrc|/boot/intel-ucode.img")
+if [ -n "$PACMAN_WARN" ]; then
+    {
+        echo "=== [$(date \047+%d.%m.%Y %H:%M:%S\047)] Pacman -Qkk: отклонения целостности ==="
+        echo "$PACMAN_WARN"
+        echo ""
+    } >> "$LOGFILE"
+    SHORT_FILES=$(echo "$PACMAN_WARN" | awk -F\047: \047 \047{print $3}\047 | awk \047{print $1}\047 | xargs -r -n1 basename | sort -u | sed \047s/^/  - /\047)
+    ALERTS+="• Pacman:\0134n${SHORT_FILES}\0134n"
+fi
+# 4. Проверка на руткиты
+RKH_WARN=$(sudo rkhunter --check --sk --rwo 2>/dev/null | grep -v "Protocol")
+if [ -n "$RKH_WARN" ]; then
+    {
+        echo "=== [$(date \047+%d.%m.%Y %H:%M:%S\047)] Rkhunter: предупреждения ==="
+        echo "$RKH_WARN"
+        echo ""
+    } >> "$LOGFILE"
+    SHORT_RKH=$(echo "$RKH_WARN" | grep -oE \047/[^[:space:]:]+\047 | xargs -r -n1 basename | sort -u | sed \047s/^/  - /\047)
+    [ -z "$SHORT_RKH" ] && SHORT_RKH="  - см. alerts.log"
+    ALERTS+="• Rkhunter:\0134n${SHORT_RKH}\0134n"
+fi
+# Копируем в буфер Wayland и показываем уведомление
+if [ -n "$ALERTS" ]; then
+    CLEAN_TEXT=$(printf "%b" "${ALERTS%\0134\0134n}")
+    printf "%s\0134n" "$CLEAN_TEXT" | wl-copy
+    notify-send -w -u critical "🛡️ Проверка безопасности" "$CLEAN_TEXT"
+fi' | tee /mnt/home/"$username"/.config/scripts/security-check.sh /mnt/root/.config/scripts/security-check.sh
 #
 #Создание конфига samba (Стандартный набор программ взаимодействия Windows для Linux и Unix).
 mkdir -p /mnt/home/"$username"/Documents/Public/
@@ -3086,7 +3212,6 @@ writable = yes' > /mnt/etc/samba/smb.conf
 #
 #Создание конфига gigolo (браузер общих ресурсов Samba (SMB/CIFS)).
 echo -e "\033[36mСоздание конфига gigolo (браузер общих ресурсов Samba (SMB/CIFS)).\033[0m"
-mkdir -p /mnt/home/"$username"/.config/gigolo/
 echo '[general]
 file_manager=gio open
 terminal=foot
@@ -3437,7 +3562,8 @@ esac' > /mnt/etc/NetworkManager/dispatcher.d/09-timezone
 #
 # Делаем системные скрипты и меню Wofi исполняемыми.
 echo -e "\033[36mВыдача прав на исполнение для системных скриптов и меню...\033[0m"
-chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh /mnt/home/"$username"/.config/notify_sound.sh /mnt/root/.config/notify_sound.sh
+chmod +x /mnt/etc/NetworkManager/dispatcher.d/09-timezone /mnt/home/"$username"/archinstall.sh /mnt/usr/local/bin/kmsvnc-tty-watcher.sh
+chmod +x /mnt/home/"$username"/.config/scripts/* /mnt/root/.config/scripts/*
 chmod +x /mnt/home/"$username"/.config/waybar/scripts/* /mnt/root/.config/waybar/scripts/*
 chmod +x /mnt/home/"$username"/.config/sway/scripts/* /mnt/root/.config/sway/scripts/*
 chmod +x /mnt/home/"$username"/.config/wofi/scripts/* /mnt/root/.config/wofi/scripts/*
@@ -3448,10 +3574,10 @@ arch-chroot /mnt ethtool -s "$netdev" wol g
 #
 #Добавление правил auditd (Аудит доступа к основным файлам общей безопасности).
 echo -e "\033[36mДобавление правил auditd (Аудит доступа к основным файлам общей безопасности).\033[0m"
-echo '-w /etc/group -p wa
--w /etc/passwd -p wa
--w /etc/shadow -p wa
--w /etc/sudoers -p wa' > /mnt/etc/audit/rules.d/rules.rules
+echo '-w /etc/group -p wa -k identity
+-w /etc/passwd -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/sudoers -p wa -k identity' > /mnt/etc/audit/rules.d/rules.rules
 #
 #Создание конфига xdg-user-dirs (Пользовательские директории).
 echo -e "\033[36mСоздание конфига xdg-user-dirs (Пользовательские директории).\033[0m"
